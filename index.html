@@ -7,7 +7,12 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
-    .tab-active { background-color: #16a34a; color: #ffffff; }
+    .mode-food-active { background-color: #16a34a; color: #ffffff; }
+    .mode-home-active { background-color: #2563eb; color: #ffffff; }
+    .mode-inactive { background-color: #f3f4f6; color: #374151; }
+    .mode-inactive:hover { background-color: #e5e7eb; }
+    .tab-food-active { background-color: #16a34a; color: #ffffff; }
+    .tab-home-active { background-color: #2563eb; color: #ffffff; }
     .tab-inactive { background-color: #f3f4f6; color: #374151; }
     .tab-inactive:hover { background-color: #e5e7eb; }
   </style>
@@ -17,7 +22,7 @@
   <header class="bg-white border-b border-gray-200 sticky top-0 z-30 shadow-sm">
     <div class="max-w-4xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
       <div class="flex items-center gap-2">
-        <span class="text-2xl">🛒</span>
+        <span id="appIcon" class="text-2xl">🛒</span>
         <h1 class="text-xl font-bold text-gray-900 tracking-tight">Pantry & Cart</h1>
       </div>
       <div class="flex items-center gap-2 text-xs">
@@ -28,9 +33,22 @@
         </label>
       </div>
     </div>
-    <!-- Top Navigation Tabs -->
-    <nav class="max-w-4xl mx-auto px-4 pb-3 flex gap-2 overflow-x-auto">
-      <button data-tab="recipes" class="nav-tab tab-active px-3.5 py-2 rounded-lg text-sm font-semibold whitespace-nowrap transition">
+
+    <!-- Top Mode Switcher: Food (Left) / Home (Right) -->
+    <div class="max-w-4xl mx-auto px-4 pb-2.5">
+      <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-gray-100 border border-gray-200">
+        <button id="modeFood" type="button" data-mode="food" class="mode-btn mode-food-active py-2 rounded-lg text-sm font-bold transition flex items-center justify-center gap-1.5">
+          <span>🥗</span> Food
+        </button>
+        <button id="modeHome" type="button" data-mode="home" class="mode-btn mode-inactive py-2 rounded-lg text-sm font-bold transition flex items-center justify-center gap-1.5">
+          <span>🏠</span> Home
+        </button>
+      </div>
+    </div>
+
+    <!-- Food Navigation Tabs -->
+    <nav id="navFood" class="max-w-4xl mx-auto px-4 pb-3 flex gap-2 overflow-x-auto">
+      <button data-tab="recipes" class="nav-tab tab-food-active px-3.5 py-2 rounded-lg text-sm font-semibold whitespace-nowrap transition">
         1. My Recipes
       </button>
       <button data-tab="create" class="nav-tab tab-inactive px-3.5 py-2 rounded-lg text-sm font-semibold whitespace-nowrap transition">
@@ -43,6 +61,18 @@
       <button data-tab="pantry" class="nav-tab tab-inactive px-3.5 py-2 rounded-lg text-sm font-semibold whitespace-nowrap transition flex items-center gap-1.5">
         4. Pantry
         <span id="badgePantryCount" class="px-1.5 py-0.5 text-xs rounded-full bg-emerald-100 text-emerald-800 font-bold">0</span>
+      </button>
+    </nav>
+
+    <!-- Home Navigation Tabs -->
+    <nav id="navHome" class="hidden max-w-4xl mx-auto px-4 pb-3 flex gap-2 overflow-x-auto">
+      <button data-home-tab="home-list" class="home-nav-tab tab-home-active px-3.5 py-2 rounded-lg text-sm font-semibold whitespace-nowrap transition flex items-center gap-1.5">
+        1. Home List
+        <span id="badgeHomeListCount" class="px-1.5 py-0.5 text-xs rounded-full bg-white/20 font-bold">0</span>
+      </button>
+      <button data-home-tab="closet" class="home-nav-tab tab-inactive px-3.5 py-2 rounded-lg text-sm font-semibold whitespace-nowrap transition flex items-center gap-1.5">
+        2. Closet
+        <span id="badgeClosetCount" class="px-1.5 py-0.5 text-xs rounded-full bg-blue-100 text-blue-800 font-bold">0</span>
       </button>
     </nav>
   </header>
@@ -71,148 +101,238 @@
       </div>
     </div>
 
-    <!-- TAB 1: MY RECIPES -->
-    <section id="view-recipes" class="space-y-4">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <input id="searchRecipes" type="text" placeholder="Search recipes or ingredients..." class="w-full sm:w-80 px-3.5 py-2 rounded-xl border border-gray-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-green-500" />
-        <button id="btnGoCreate" class="px-4 py-2 rounded-xl bg-green-600 hover:bg-green-700 text-white text-sm font-semibold transition">
-          + New Recipe
-        </button>
-      </div>
-      <div id="recipesList" class="grid gap-4 sm:grid-cols-2"></div>
-      <div id="emptyRecipes" class="hidden text-center py-12 bg-white rounded-2xl border border-dashed border-gray-300">
-        <p class="text-gray-500 text-sm mb-3">No recipes found.</p>
-        <button id="btnEmptyCreate" class="px-4 py-2 rounded-xl bg-green-600 text-white text-sm font-semibold">Create your first recipe</button>
-      </div>
-    </section>
-
-    <!-- TAB 2: CREATE / EDIT RECIPE -->
-    <section id="view-create" class="hidden space-y-5">
-      <div class="bg-white rounded-2xl border border-gray-200 p-5 shadow-sm space-y-4">
-        <div class="flex items-center justify-between">
-          <h2 id="formTitle" class="text-lg font-bold text-gray-900">Create New Recipe</h2>
-          <button id="btnCancelEdit" class="hidden text-sm text-gray-500 hover:text-gray-800 underline">Cancel Edit</button>
+    <!-- ================= FOOD MODE ================= -->
+    <div id="mode-food-container">
+      <!-- TAB 1: MY RECIPES -->
+      <section id="view-recipes" class="space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <input id="searchRecipes" type="text" placeholder="Search recipes or ingredients..." class="w-full sm:w-80 px-3.5 py-2 rounded-xl border border-gray-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-green-500" />
+          <button id="btnGoCreate" class="px-4 py-2 rounded-xl bg-green-600 hover:bg-green-700 text-white text-sm font-semibold transition">
+            + New Recipe
+          </button>
         </div>
-
-        <div class="grid gap-4 sm:grid-cols-2">
-          <div class="sm:col-span-2">
-            <label class="block text-xs font-semibold text-gray-600 mb-1">Recipe Name *</label>
-            <input id="recipeName" type="text" placeholder="e.g., Chicken Tacos" class="w-full px-3.5 py-2 rounded-xl border border-gray-300 text-sm focus:ring-2 focus:ring-green-500 focus:outline-none" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-gray-600 mb-1">How many people?</label>
-            <input id="recipePeople" type="number" min="1" value="2" class="w-full px-3.5 py-2 rounded-xl border border-gray-300 text-sm focus:ring-2 focus:ring-green-500 focus:outline-none" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-gray-600 mb-1">Portions per person</label>
-            <input id="recipePortionsPerPerson" type="number" min="1" value="1" class="w-full px-3.5 py-2 rounded-xl border border-gray-300 text-sm focus:ring-2 focus:ring-green-500 focus:outline-none" />
-          </div>
+        <div id="recipesList" class="grid gap-4 sm:grid-cols-2"></div>
+        <div id="emptyRecipes" class="hidden text-center py-12 bg-white rounded-2xl border border-dashed border-gray-300">
+          <p class="text-gray-500 text-sm mb-3">No recipes found.</p>
+          <button id="btnEmptyCreate" class="px-4 py-2 rounded-xl bg-green-600 text-white text-sm font-semibold">Create your first recipe</button>
         </div>
-        <div class="flex items-center justify-between bg-green-50 border border-green-200 rounded-xl px-4 py-2.5 text-sm">
-          <span class="text-green-900 font-medium">Total Portions for this Recipe: <strong id="displayTotalPortions">2</strong></span>
-          <label class="flex items-center gap-2 text-xs text-green-800 cursor-pointer">
-            <input id="chkAutoScale" type="checkbox" checked class="rounded text-green-600" />
-            Auto-scale ingredients when changing people/portions
-          </label>
-        </div>
+      </section>
 
-        <!-- Add Ingredient Row -->
-        <div class="border-t border-gray-100 pt-4 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <h3 class="text-sm font-bold text-gray-800">Ingredients</h3>
-            <div class="flex items-center gap-1.5 text-xs">
-              <span class="text-gray-500">Quick qty:</span>
-              <button id="btnHalfQty" type="button" class="px-2 py-0.5 rounded bg-gray-100 hover:bg-gray-200 font-semibold text-gray-700">½ (0.5)</button>
-              <button id="btnMinusHalfQty" type="button" class="px-2 py-0.5 rounded bg-gray-100 hover:bg-gray-200 font-semibold text-gray-700">-0.5</button>
-              <button id="btnPlusHalfQty" type="button" class="px-2 py-0.5 rounded bg-gray-100 hover:bg-gray-200 font-semibold text-gray-700">+0.5</button>
+      <!-- TAB 2: CREATE / EDIT RECIPE -->
+      <section id="view-create" class="hidden space-y-5">
+        <div class="bg-white rounded-2xl border border-gray-200 p-5 shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 id="formTitle" class="text-lg font-bold text-gray-900">Create New Recipe</h2>
+            <button id="btnCancelEdit" class="hidden text-sm text-gray-500 hover:text-gray-800 underline">Cancel Edit</button>
+          </div>
+
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold text-gray-600 mb-1">Recipe Name *</label>
+              <input id="recipeName" type="text" placeholder="e.g., Chicken Tacos" class="w-full px-3.5 py-2 rounded-xl border border-gray-300 text-sm focus:ring-2 focus:ring-green-500 focus:outline-none" />
             </div>
+            <div>
+              <label class="block text-xs font-semibold text-gray-600 mb-1">How many people?</label>
+              <input id="recipePeople" type="number" min="1" value="2" class="w-full px-3.5 py-2 rounded-xl border border-gray-300 text-sm focus:ring-2 focus:ring-green-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-gray-600 mb-1">Portions per person</label>
+              <input id="recipePortionsPerPerson" type="number" min="1" value="1" class="w-full px-3.5 py-2 rounded-xl border border-gray-300 text-sm focus:ring-2 focus:ring-green-500 focus:outline-none" />
+            </div>
+          </div>
+          <div class="flex items-center justify-between bg-green-50 border border-green-200 rounded-xl px-4 py-2.5 text-sm">
+            <span class="text-green-900 font-medium">Total Portions for this Recipe: <strong id="displayTotalPortions">2</strong></span>
+            <label class="flex items-center gap-2 text-xs text-green-800 cursor-pointer">
+              <input id="chkAutoScale" type="checkbox" checked class="rounded text-green-600" />
+              Auto-scale ingredients when changing people/portions
+            </label>
+          </div>
+
+          <!-- Add Ingredient Row -->
+          <div class="border-t border-gray-100 pt-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-sm font-bold text-gray-800">Ingredients</h3>
+              <div class="flex items-center gap-1.5 text-xs">
+                <span class="text-gray-500">Quick qty:</span>
+                <button id="btnHalfQty" type="button" class="px-2 py-0.5 rounded bg-gray-100 hover:bg-gray-200 font-semibold text-gray-700">½ (0.5)</button>
+                <button id="btnMinusHalfQty" type="button" class="px-2 py-0.5 rounded bg-gray-100 hover:bg-gray-200 font-semibold text-gray-700">-0.5</button>
+                <button id="btnPlusHalfQty" type="button" class="px-2 py-0.5 rounded bg-gray-100 hover:bg-gray-200 font-semibold text-gray-700">+0.5</button>
+              </div>
+            </div>
+
+            <div class="grid gap-2 sm:grid-cols-12">
+              <div class="sm:col-span-4 relative">
+                <input id="ingName" type="text" autocomplete="off" placeholder="Ingredient (e.g., Chicken Breast)" class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm" />
+                <div id="ingPredictMenu" class="hidden absolute left-0 right-0 top-full mt-1 z-20 bg-white border border-gray-200 rounded-xl shadow-lg overflow-hidden"></div>
+              </div>
+              <input id="ingQty" type="number" step="0.5" min="0.5" placeholder="Qty (e.g., 1.5)" class="sm:col-span-2 px-3 py-2 rounded-lg border border-gray-300 text-sm" />
+              <select id="ingUnit" class="sm:col-span-2 px-2.5 py-2 rounded-lg border border-gray-300 text-sm bg-white"></select>
+              <select id="ingStore" class="sm:col-span-3 px-3 py-2 rounded-lg border border-gray-300 text-sm bg-white"></select>
+              <button id="btnAddIngredient" type="button" class="sm:col-span-1 px-3 py-2 rounded-lg bg-gray-900 hover:bg-gray-800 text-white text-sm font-semibold">+</button>
+            </div>
+            <div id="ingPredictHint" class="hidden flex flex-wrap items-center gap-2 text-xs"></div>
+            <input id="ingUnitCustom" type="text" placeholder="Custom unit (e.g., tray, stick, pouch)" class="hidden w-full sm:w-64 px-3 py-1.5 rounded-lg border border-gray-300 text-sm" />
+
+            <!-- Custom Store Quick Add -->
+            <div class="flex items-center gap-2 text-xs">
+              <input id="newStoreInput" type="text" placeholder="Add custom store..." class="px-2.5 py-1 rounded-lg border border-gray-300 w-48" />
+              <button id="btnAddStore" type="button" class="px-2.5 py-1 rounded-lg bg-gray-200 hover:bg-gray-300 font-medium">Add Store</button>
+            </div>
+
+            <div id="recipeIngredientsList" class="divide-y divide-gray-100 border border-gray-200 rounded-xl overflow-hidden bg-gray-50/50"></div>
+          </div>
+
+          <div class="pt-2 flex justify-end gap-2">
+            <button id="btnSaveRecipe" type="button" class="px-5 py-2.5 rounded-xl bg-green-600 hover:bg-green-700 text-white text-sm font-bold shadow-sm transition">
+              Save Recipe
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: GROCERY LIST -->
+      <section id="view-grocery" class="hidden space-y-5">
+        <div class="bg-white rounded-2xl border border-gray-200 p-4 shadow-sm space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-base font-bold text-gray-900">Selected Recipes</h2>
+            <button id="btnClearPlan" class="text-xs text-red-600 hover:underline font-medium">Clear All</button>
+          </div>
+          <div id="planList" class="space-y-2"></div>
+          <p id="emptyPlanMsg" class="text-sm text-gray-500 py-2">No recipes added yet. Go to <strong>1. My Recipes</strong> and tap <strong>+ Add to List</strong>.</p>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-bold text-gray-900">Grocery List by Store</h2>
+            <p id="grocerySummaryText" class="text-xs text-gray-500">0 items to buy</p>
+          </div>
+          <div class="flex items-center gap-3">
+            <label class="flex items-center gap-1.5 text-xs font-medium text-gray-700 cursor-pointer">
+              <input id="chkShowPantryItems" type="checkbox" checked class="rounded text-green-600" />
+              Show Pantry items
+            </label>
+            <button id="btnCopyGroceryList" class="px-3.5 py-2 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold transition">
+              Copy List
+            </button>
+          </div>
+        </div>
+
+        <div id="groceryByStore" class="space-y-4"></div>
+      </section>
+
+      <!-- TAB 4: PANTRY -->
+      <section id="view-pantry" class="hidden space-y-5">
+        <div class="bg-white rounded-2xl border border-gray-200 p-5 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-lg font-bold text-gray-900">Pantry (What You Already Have)</h2>
+              <p class="text-xs text-gray-500">Items marked <strong>In Stock</strong> are automatically crossed off your Grocery List.</p>
+            </div>
+            <button id="btnQuickAddFromGrocery" class="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-semibold transition">
+              + Pull Needed Items
+            </button>
           </div>
 
           <div class="grid gap-2 sm:grid-cols-12">
-            <input id="ingName" type="text" placeholder="Ingredient (e.g., Chicken Breast)" class="sm:col-span-4 px-3 py-2 rounded-lg border border-gray-300 text-sm" />
-            <input id="ingQty" type="number" step="0.5" min="0.5" placeholder="Qty (e.g., 1.5)" class="sm:col-span-2 px-3 py-2 rounded-lg border border-gray-300 text-sm" />
-            <select id="ingUnit" class="sm:col-span-2 px-2.5 py-2 rounded-lg border border-gray-300 text-sm bg-white"></select>
-            <select id="ingStore" class="sm:col-span-3 px-3 py-2 rounded-lg border border-gray-300 text-sm bg-white"></select>
-            <button id="btnAddIngredient" type="button" class="sm:col-span-1 px-3 py-2 rounded-lg bg-gray-900 hover:bg-gray-800 text-white text-sm font-semibold">+</button>
+            <div class="sm:col-span-4 relative">
+              <input id="pantryName" type="text" autocomplete="off" placeholder="Item name (e.g., Olive Oil)" class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm" />
+              <div id="pantryPredictMenu" class="hidden absolute left-0 right-0 top-full mt-1 z-20 bg-white border border-gray-200 rounded-xl shadow-lg overflow-hidden"></div>
+            </div>
+            <input id="pantryQty" type="number" step="0.5" min="0.5" placeholder="Qty (opt)" class="sm:col-span-2 px-3 py-2 rounded-lg border border-gray-300 text-sm" />
+            <select id="pantryUnit" class="sm:col-span-2 px-2.5 py-2 rounded-lg border border-gray-300 text-sm bg-white"></select>
+            <input id="pantryNote" type="text" placeholder="Note/Category" class="sm:col-span-3 px-3 py-2 rounded-lg border border-gray-300 text-sm" />
+            <button id="btnAddPantry" type="button" class="sm:col-span-1 px-3 py-2 rounded-lg bg-green-600 hover:bg-green-700 text-white text-sm font-semibold">+</button>
           </div>
-          <input id="ingUnitCustom" type="text" placeholder="Custom unit (e.g., tray, stick, pouch)" class="hidden w-full sm:w-64 px-3 py-1.5 rounded-lg border border-gray-300 text-sm" />
+          <div id="pantryPredictHint" class="hidden flex flex-wrap items-center gap-2 text-xs"></div>
+          <input id="pantryUnitCustom" type="text" placeholder="Custom unit (e.g., tray, stick, pouch)" class="hidden w-full sm:w-64 px-3 py-1.5 rounded-lg border border-gray-300 text-sm" />
 
-          <!-- Custom Store Quick Add -->
-          <div class="flex items-center gap-2 text-xs">
-            <input id="newStoreInput" type="text" placeholder="Add custom store..." class="px-2.5 py-1 rounded-lg border border-gray-300 w-48" />
-            <button id="btnAddStore" type="button" class="px-2.5 py-1 rounded-lg bg-gray-200 hover:bg-gray-300 font-medium">Add Store</button>
+          <input id="searchPantry" type="text" placeholder="Search pantry..." class="w-full px-3.5 py-2 rounded-xl border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-green-500" />
+
+          <div id="pantryList" class="divide-y divide-gray-100 border border-gray-200 rounded-xl overflow-hidden"></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ================= HOME MODE (BLUE) ================= -->
+    <div id="mode-home-container" class="hidden space-y-5">
+      <!-- HOME TAB 1: HOME LIST -->
+      <section id="view-home-list" class="space-y-5">
+        <div class="bg-white rounded-2xl border border-blue-200 p-5 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-lg font-bold text-blue-950">Add Home Item to Buy</h2>
+              <p class="text-xs text-gray-500">Chemicals, paper towels, bathroom supplies, and non-food restocks.</p>
+            </div>
+            <button id="btnCopyHomeList" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition">
+              Copy Home List
+            </button>
           </div>
 
-          <div id="recipeIngredientsList" class="divide-y divide-gray-100 border border-gray-200 rounded-xl overflow-hidden bg-gray-50/50"></div>
-        </div>
-
-        <div class="pt-2 flex justify-end gap-2">
-          <button id="btnSaveRecipe" type="button" class="px-5 py-2.5 rounded-xl bg-green-600 hover:bg-green-700 text-white text-sm font-bold shadow-sm transition">
-            Save Recipe
-          </button>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 3: GROCERY LIST -->
-    <section id="view-grocery" class="hidden space-y-5">
-      <!-- Active Recipes Plan -->
-      <div class="bg-white rounded-2xl border border-gray-200 p-4 shadow-sm space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <h2 class="text-base font-bold text-gray-900">Selected Recipes</h2>
-          <button id="btnClearPlan" class="text-xs text-red-600 hover:underline font-medium">Clear All</button>
-        </div>
-        <div id="planList" class="space-y-2"></div>
-        <p id="emptyPlanMsg" class="text-sm text-gray-500 py-2">No recipes added yet. Go to <strong>1. My Recipes</strong> and tap <strong>+ Add to List</strong>.</p>
-      </div>
-
-      <!-- Grocery Controls -->
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 class="text-lg font-bold text-gray-900">Grocery List by Store</h2>
-          <p id="grocerySummaryText" class="text-xs text-gray-500">0 items to buy</p>
-        </div>
-        <div class="flex items-center gap-3">
-          <label class="flex items-center gap-1.5 text-xs font-medium text-gray-700 cursor-pointer">
-            <input id="chkShowPantryItems" type="checkbox" checked class="rounded text-green-600" />
-            Show Pantry items
-          </label>
-          <button id="btnCopyGroceryList" class="px-3.5 py-2 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold transition">
-            Copy List
-          </button>
-        </div>
-      </div>
-
-      <div id="groceryByStore" class="space-y-4"></div>
-    </section>
-
-    <!-- TAB 4: PANTRY -->
-    <section id="view-pantry" class="hidden space-y-5">
-      <div class="bg-white rounded-2xl border border-gray-200 p-5 shadow-sm space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 class="text-lg font-bold text-gray-900">Pantry (What You Already Have)</h2>
-            <p class="text-xs text-gray-500">Items marked <strong>In Stock</strong> are automatically crossed off your Grocery List.</p>
+          <div class="grid gap-2 sm:grid-cols-12">
+            <div class="sm:col-span-4 relative">
+              <input id="homeItemName" type="text" autocomplete="off" placeholder="Item (e.g., Paper Towels)" class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+              <div id="homePredictMenu" class="hidden absolute left-0 right-0 top-full mt-1 z-20 bg-white border border-gray-200 rounded-xl shadow-lg overflow-hidden"></div>
+            </div>
+            <input id="homeItemQty" type="number" step="0.5" min="0.5" placeholder="Qty" class="sm:col-span-2 px-3 py-2 rounded-lg border border-gray-300 text-sm" />
+            <select id="homeItemUnit" class="sm:col-span-2 px-2.5 py-2 rounded-lg border border-gray-300 text-sm bg-white"></select>
+            <select id="homeItemStore" class="sm:col-span-3 px-3 py-2 rounded-lg border border-gray-300 text-sm bg-white"></select>
+            <button id="btnAddHomeItem" type="button" class="sm:col-span-1 px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold">+</button>
           </div>
-          <button id="btnQuickAddFromGrocery" class="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-semibold transition">
-            + Pull Needed Items
-          </button>
+          <div id="homePredictHint" class="hidden flex flex-wrap items-center gap-2 text-xs"></div>
+          <input id="homeItemUnitCustom" type="text" placeholder="Custom unit (e.g., roll, jug, pod)" class="hidden w-full sm:w-64 px-3 py-1.5 rounded-lg border border-gray-300 text-sm" />
+
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-2">
+              <input id="newHomeStoreInput" type="text" placeholder="Add home store..." class="px-2.5 py-1 rounded-lg border border-gray-300 w-44" />
+              <button id="btnAddHomeStore" type="button" class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 font-medium">Add Store</button>
+            </div>
+            <label class="flex items-center gap-1.5 font-medium text-gray-700 cursor-pointer">
+              <input id="chkShowClosetItems" type="checkbox" checked class="rounded text-blue-600" />
+              Show Closet items
+            </label>
+          </div>
         </div>
 
-        <div class="grid gap-2 sm:grid-cols-12">
-          <input id="pantryName" type="text" placeholder="Item name (e.g., Olive Oil)" class="sm:col-span-4 px-3 py-2 rounded-lg border border-gray-300 text-sm" />
-          <input id="pantryQty" type="number" step="0.5" min="0.5" placeholder="Qty (opt)" class="sm:col-span-2 px-3 py-2 rounded-lg border border-gray-300 text-sm" />
-          <select id="pantryUnit" class="sm:col-span-2 px-2.5 py-2 rounded-lg border border-gray-300 text-sm bg-white"></select>
-          <input id="pantryNote" type="text" placeholder="Note/Category" class="sm:col-span-3 px-3 py-2 rounded-lg border border-gray-300 text-sm" />
-          <button id="btnAddPantry" type="button" class="sm:col-span-1 px-3 py-2 rounded-lg bg-green-600 hover:bg-green-700 text-white text-sm font-semibold">+</button>
+        <div class="flex items-center justify-between">
+          <p id="homeSummaryText" class="text-xs text-gray-500">0 home items to buy</p>
+          <button id="btnClearHomeList" class="text-xs text-red-600 hover:underline font-medium">Clear Checked</button>
         </div>
-        <input id="pantryUnitCustom" type="text" placeholder="Custom unit (e.g., tray, stick, pouch)" class="hidden w-full sm:w-64 px-3 py-1.5 rounded-lg border border-gray-300 text-sm" />
 
-        <input id="searchPantry" type="text" placeholder="Search pantry..." class="w-full px-3.5 py-2 rounded-xl border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-green-500" />
+        <div id="homeListByStore" class="space-y-4"></div>
+      </section>
 
-        <div id="pantryList" class="divide-y divide-gray-100 border border-gray-200 rounded-xl overflow-hidden"></div>
-      </div>
-    </section>
+      <!-- HOME TAB 2: CLOSET -->
+      <section id="view-closet" class="hidden space-y-5">
+        <div class="bg-white rounded-2xl border border-blue-200 p-5 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-lg font-bold text-blue-950">Closet (Home Items You Already Have)</h2>
+              <p class="text-xs text-gray-500">Items marked <strong>In Stock</strong> are automatically crossed off your Home List.</p>
+            </div>
+            <button id="btnQuickAddFromHomeList" class="px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 text-xs font-semibold transition">
+              + Pull Needed Items
+            </button>
+          </div>
+
+          <div class="grid gap-2 sm:grid-cols-12">
+            <div class="sm:col-span-4 relative">
+              <input id="closetName" type="text" autocomplete="off" placeholder="Item (e.g., Dish Soap)" class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm" />
+              <div id="closetPredictMenu" class="hidden absolute left-0 right-0 top-full mt-1 z-20 bg-white border border-gray-200 rounded-xl shadow-lg overflow-hidden"></div>
+            </div>
+            <input id="closetQty" type="number" step="0.5" min="0.5" placeholder="Qty (opt)" class="sm:col-span-2 px-3 py-2 rounded-lg border border-gray-300 text-sm" />
+            <select id="closetUnit" class="sm:col-span-2 px-2.5 py-2 rounded-lg border border-gray-300 text-sm bg-white"></select>
+            <input id="closetNote" type="text" placeholder="Area (e.g., Bath)" class="sm:col-span-3 px-3 py-2 rounded-lg border border-gray-300 text-sm" />
+            <button id="btnAddCloset" type="button" class="sm:col-span-1 px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold">+</button>
+          </div>
+          <div id="closetPredictHint" class="hidden flex flex-wrap items-center gap-2 text-xs"></div>
+          <input id="closetUnitCustom" type="text" placeholder="Custom unit (e.g., roll, jug, pod)" class="hidden w-full sm:w-64 px-3 py-1.5 rounded-lg border border-gray-300 text-sm" />
+
+          <input id="searchCloset" type="text" placeholder="Search closet..." class="w-full px-3.5 py-2 rounded-xl border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+
+          <div id="closetList" class="divide-y divide-gray-100 border border-gray-200 rounded-xl overflow-hidden"></div>
+        </div>
+      </section>
+    </div>
   </main>
 
   <script>
@@ -225,6 +345,28 @@
       'Costco',
       'Target',
       "Trader Joe's"
+    ];
+    const DEFAULT_HOME_STORES = [
+      'Target',
+      'Costco',
+      'Walmart',
+      'Home Depot',
+      'Amazon',
+      "Smith's"
+    ];
+
+    const COMMON_ITEMS = [
+      'Chicken Breast', 'Ground Beef', 'Bell Peppers', 'Red Onion', 'Yellow Onion',
+      'Green Onions', 'Garlic', 'Cilantro', 'Avocado', 'Tomatoes', 'Spinach',
+      'Lettuce', 'Broccoli', 'Carrots', 'Potatoes', 'Jasmine Rice', 'Olive Oil',
+      'Sourdough Bread', 'Eggs', 'Butter', 'Milk', 'Cheese', 'Black Beans',
+      'Canned Tomatoes', 'Lime', 'Jalapeño', 'Serrano Pepper'
+    ];
+
+    const COMMON_HOME_ITEMS = [
+      'Paper Towels', 'Toilet Paper', 'Dish Soap', 'Laundry Detergent',
+      'Trash Bags', 'Disinfectant Spray', 'Glass Cleaner', 'Hand Soap',
+      'Sponges', 'Tissues', ' Dryer Sheets', 'All-Purpose Cleaner'
     ];
 
     const UNIT_GROUPS = [
@@ -249,12 +391,14 @@
         ]
       },
       {
-        label: 'Grocery Packaging & Counts',
+        label: 'Packaging & Counts',
         options: [
           { value: 'pcs', label: 'Pieces (pcs)' },
           { value: 'packet', label: 'Packets' },
           { value: 'can', label: 'Cans' },
           { value: 'pack', label: 'Packs' },
+          { value: 'roll', label: 'Rolls' },
+          { value: 'jug', label: 'Jugs' },
           { value: 'jar', label: 'Jars' },
           { value: 'bottle', label: 'Bottles' },
           { value: 'box', label: 'Boxes' },
@@ -287,6 +431,8 @@
       pc: 'pcs', pcs: 'pcs', piece: 'pcs', pieces: 'pcs',
       packet: 'packet', packets: 'packet',
       pack: 'pack', packs: 'pack',
+      roll: 'roll', rolls: 'roll',
+      jug: 'jug', jugs: 'jug',
       can: 'can', cans: 'can', tin: 'can', tins: 'can',
       jar: 'jar', jars: 'jar',
       bottle: 'bottle', bottles: 'bottle',
@@ -302,13 +448,13 @@
     );
 
     const PLURAL_UNITS = new Set([
-      'packet', 'pack', 'can', 'jar', 'bottle', 'box', 'bag',
+      'packet', 'pack', 'roll', 'jug', 'can', 'jar', 'bottle', 'box', 'bag',
       'bunch', 'clove', 'slice', 'cup', 'pt', 'qt', 'gal', 'tsp', 'tbsp'
     ]);
 
     const VEGGIE_KEYWORDS = [
       'veggie', 'veggies', 'vegetable', 'vegetables', 'produce',
-      'bell pepper', 'bell peppers', 'pepper', 'peppers', 'jalapeno', 'serrano', 'poblano',
+      'bell pepper', 'bell peppers', 'pepper', 'peppers', 'jalapeno', 'jalapeño', 'serrano', 'poblano',
       'onion', 'onions', 'scallion', 'scallions', 'green onion', 'shallot', 'shallots',
       'garlic', 'ginger', 'cilantro', 'parsley', 'basil', 'mint', 'dill', 'chives',
       'lettuce', 'romaine', 'spinach', 'kale', 'arugula', 'cabbage', 'bok choy',
@@ -394,6 +540,151 @@
       };
     }
 
+    // ---- PREDICTION & "DID YOU MEAN?" HELPERS ----
+    function levenshteinDistance(a, b) {
+      const s = String(a || '').toLowerCase();
+      const t = String(b || '').toLowerCase();
+      const dp = Array.from({ length: s.length + 1 }, () => new Array(t.length + 1).fill(0));
+      for (let i = 0; i <= s.length; i++) dp[i][0] = i;
+      for (let j = 0; j <= t.length; j++) dp[0][j] = j;
+      for (let i = 1; i <= s.length; i++) {
+        for (let j = 1; j <= t.length; j++) {
+          const cost = s[i - 1] === t[j - 1] ? 0 : 1;
+          dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+        }
+      }
+      return dp[s.length][t.length];
+    }
+
+    function getKnownItemNames(scope = 'food') {
+      const seen = new Map();
+      const addName = (name, source) => {
+        const clean = String(name || '').trim();
+        if (!clean) return;
+        const key = normalizeName(clean);
+        if (!seen.has(key)) {
+          seen.set(key, { name: clean, source });
+        }
+      };
+      if (scope === 'home') {
+        state.closet.forEach(c => addName(c.name, 'Closet'));
+        state.homeList.forEach(h => addName(h.name, 'Home List'));
+        COMMON_HOME_ITEMS.forEach(c => addName(c, 'Common'));
+      } else {
+        state.pantry.forEach(p => addName(p.name, 'Pantry'));
+        state.draftIngredients.forEach(i => addName(i.name, 'Recipe'));
+        state.recipes.forEach(r => {
+          (r.ingredients || []).forEach(i => addName(i.name, 'Recipe'));
+        });
+        COMMON_ITEMS.forEach(c => addName(c, 'Common'));
+      }
+      return Array.from(seen.values());
+    }
+
+    function findItemPredictions(query, scope = 'food') {
+      const clean = String(query || '').trim();
+      if (!clean) return { suggestions: [], didYouMean: null };
+
+      const qLower = clean.toLowerCase();
+      const qNorm = normalizeName(clean);
+      const pool = getKnownItemNames(scope);
+
+      const scored = pool.map(entry => {
+        const eLower = entry.name.toLowerCase();
+        const eNorm = normalizeName(entry.name);
+        const dist = levenshteinDistance(qNorm, eNorm);
+        let score = 0;
+        if (eLower === qLower) score = 100;
+        else if (eNorm === qNorm) score = 95;
+        else if (eLower.startsWith(qLower)) score = 80;
+        else if (eLower.includes(qLower)) score = 65;
+        else if (dist <= 2 && Math.max(qNorm.length, eNorm.length) >= 4) score = 55 - dist * 10;
+        return { ...entry, score, dist };
+      }).filter(x => x.score > 0);
+
+      scored.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
+
+      const exactMatch = scored.some(x => x.name.toLowerCase() === qLower);
+      const bestTypoMatch = !exactMatch && scored.length
+        ? scored.find(x => x.name.toLowerCase() !== qLower && (x.score >= 55 || x.dist <= 2))
+        : null;
+
+      return {
+        suggestions: scored.slice(0, 5),
+        didYouMean: bestTypoMatch ? bestTypoMatch.name : null
+      };
+    }
+
+    function bindPredictiveInput(inputId, menuId, hintId, scope = 'food') {
+      const inputEl = document.getElementById(inputId);
+      const menuEl = document.getElementById(menuId);
+      const hintEl = document.getElementById(hintId);
+
+      const applySuggestion = (value) => {
+        inputEl.value = value;
+        menuEl.classList.add('hidden');
+        hintEl.classList.add('hidden');
+        inputEl.focus();
+      };
+
+      const renderPredictions = () => {
+        const { suggestions, didYouMean } = findItemPredictions(inputEl.value, scope);
+        const hintStyle = scope === 'home'
+          ? 'bg-blue-100 hover:bg-blue-200 text-blue-900 border-blue-300'
+          : 'bg-amber-100 hover:bg-amber-200 text-amber-900 border-amber-300';
+        const labelStyle = scope === 'home' ? 'text-blue-800' : 'text-amber-800';
+
+        if (didYouMean) {
+          hintEl.innerHTML = `
+            <span class="${labelStyle} font-medium">Oh, you mean</span>
+            <button type="button" data-dym="${escapeHtml(didYouMean)}" class="px-2.5 py-0.5 rounded-full border font-semibold transition ${hintStyle}">
+              ${escapeHtml(didYouMean)}?
+            </button>
+          `;
+          hintEl.classList.remove('hidden');
+          hintEl.querySelector('[data-dym]').addEventListener('click', () => applySuggestion(didYouMean));
+        } else {
+          hintEl.innerHTML = '';
+          hintEl.classList.add('hidden');
+        }
+
+        if (!suggestions.length) {
+          menuEl.innerHTML = '';
+          menuEl.classList.add('hidden');
+          return;
+        }
+
+        menuEl.innerHTML = suggestions.map(s => `
+          <button type="button" data-pick="${escapeHtml(s.name)}" class="w-full px-3 py-2 text-left text-sm hover:bg-gray-50 flex items-center justify-between gap-2 border-b border-gray-100 last:border-b-0">
+            <span class="font-medium text-gray-900">${escapeHtml(s.name)}</span>
+            <span class="text-[11px] px-2 py-0.5 rounded-full bg-gray-100 text-gray-600">${escapeHtml(s.source)}</span>
+          </button>
+        `).join('');
+        menuEl.classList.remove('hidden');
+
+        menuEl.querySelectorAll('[data-pick]').forEach(btn => {
+          btn.addEventListener('click', () => applySuggestion(btn.dataset.pick));
+        });
+      };
+
+      inputEl.addEventListener('input', renderPredictions);
+      inputEl.addEventListener('focus', renderPredictions);
+      document.addEventListener('click', e => {
+        if (!inputEl.contains(e.target) && !menuEl.contains(e.target) && !hintEl.contains(e.target)) {
+          menuEl.classList.add('hidden');
+        }
+      });
+
+      return {
+        clear() {
+          menuEl.innerHTML = '';
+          menuEl.classList.add('hidden');
+          hintEl.innerHTML = '';
+          hintEl.classList.add('hidden');
+        }
+      };
+    }
+
     const SAMPLE_RECIPES = [
       {
         id: 'r1',
@@ -421,11 +712,17 @@
     ];
 
     let state = {
+      mode: 'food',
+      activeFoodTab: 'recipes',
+      activeHomeTab: 'home-list',
       recipes: [],
       stores: [...DEFAULT_STORES],
       plan: [],
       pantry: [],
       checkedKeys: {},
+      homeStores: [...DEFAULT_HOME_STORES],
+      homeList: [], // { id, name, qty, unit, store, checked }
+      closet: [], // { id, name, qty, unit, note, inStock }
       editingRecipeId: null,
       draftIngredients: [],
       lastTotalPortions: 2
@@ -434,6 +731,12 @@
     let pendingDeleteRecipeId = null;
     let ingUnitControl;
     let pantryUnitControl;
+    let homeItemUnitControl;
+    let closetUnitControl;
+    let ingPredictControl;
+    let pantryPredictControl;
+    let homePredictControl;
+    let closetPredictControl;
 
     function normalizeStoredUnits() {
       state.recipes.forEach(r => {
@@ -441,9 +744,9 @@
           r.ingredients.forEach(i => { i.unit = normalizeUnit(i.unit); });
         }
       });
-      state.pantry.forEach(p => {
-        p.unit = normalizeUnit(p.unit);
-      });
+      state.pantry.forEach(p => { p.unit = normalizeUnit(p.unit); });
+      state.homeList.forEach(h => { h.unit = normalizeUnit(h.unit); });
+      state.closet.forEach(c => { c.unit = normalizeUnit(c.unit); });
     }
 
     function safeLoad() {
@@ -458,11 +761,24 @@
             { id: 'p1', name: 'Olive Oil', qty: 1, unit: 'bottle', note: 'Staple', inStock: true }
           ];
           state.checkedKeys = parsed.checkedKeys || {};
+          state.homeStores = Array.isArray(parsed.homeStores) && parsed.homeStores.length ? parsed.homeStores : [...DEFAULT_HOME_STORES];
+          state.homeList = Array.isArray(parsed.homeList) ? parsed.homeList : [
+            { id: 'h1', name: 'Paper Towels', qty: 1, unit: 'pack', store: 'Costco', checked: false }
+          ];
+          state.closet = Array.isArray(parsed.closet) ? parsed.closet : [
+            { id: 'c1', name: 'Dish Soap', qty: 1, unit: 'bottle', note: 'Kitchen', inStock: true }
+          ];
           normalizeStoredUnits();
         } else {
           state.recipes = SAMPLE_RECIPES;
           state.pantry = [
             { id: 'p1', name: 'Olive Oil', qty: 1, unit: 'bottle', note: 'Staple', inStock: true }
+          ];
+          state.homeList = [
+            { id: 'h1', name: 'Paper Towels', qty: 1, unit: 'pack', store: 'Costco', checked: false }
+          ];
+          state.closet = [
+            { id: 'c1', name: 'Dish Soap', qty: 1, unit: 'bottle', note: 'Kitchen', inStock: true }
           ];
           safeSave();
         }
@@ -478,7 +794,10 @@
           stores: state.stores,
           plan: state.plan,
           pantry: state.pantry,
-          checkedKeys: state.checkedKeys
+          checkedKeys: state.checkedKeys,
+          homeStores: state.homeStores,
+          homeList: state.homeList,
+          closet: state.closet
         }));
       } catch (e) {}
     }
@@ -511,10 +830,36 @@
       return state.pantry.some(p => p.inStock && normalizeName(p.name) === target);
     }
 
+    function isInCloset(name) {
+      const target = normalizeName(name);
+      return state.closet.some(c => c.inStock && normalizeName(c.name) === target);
+    }
+
+    function setMode(mode) {
+      state.mode = mode === 'home' ? 'home' : 'food';
+      const isHome = state.mode === 'home';
+
+      document.getElementById('appIcon').textContent = isHome ? '🏠' : '🛒';
+      document.getElementById('modeFood').className = `mode-btn py-2 rounded-lg text-sm font-bold transition flex items-center justify-center gap-1.5 ${!isHome ? 'mode-food-active' : 'mode-inactive'}`;
+      document.getElementById('modeHome').className = `mode-btn py-2 rounded-lg text-sm font-bold transition flex items-center justify-center gap-1.5 ${isHome ? 'mode-home-active' : 'mode-inactive'}`;
+
+      document.getElementById('navFood').classList.toggle('hidden', isHome);
+      document.getElementById('navHome').classList.toggle('hidden', !isHome);
+      document.getElementById('mode-food-container').classList.toggle('hidden', isHome);
+      document.getElementById('mode-home-container').classList.toggle('hidden', !isHome);
+
+      if (isHome) {
+        switchHomeTab(state.activeHomeTab);
+      } else {
+        switchTab(state.activeFoodTab);
+      }
+    }
+
     function switchTab(tabName) {
+      state.activeFoodTab = tabName;
       document.querySelectorAll('.nav-tab').forEach(btn => {
         const active = btn.dataset.tab === tabName;
-        btn.classList.toggle('tab-active', active);
+        btn.classList.toggle('tab-food-active', active);
         btn.classList.toggle('tab-inactive', !active);
       });
       ['recipes', 'create', 'grocery', 'pantry'].forEach(v => {
@@ -527,12 +872,31 @@
       updateBadges();
     }
 
+    function switchHomeTab(tabName) {
+      state.activeHomeTab = tabName;
+      document.querySelectorAll('.home-nav-tab').forEach(btn => {
+        const active = btn.dataset.homeTab === tabName;
+        btn.classList.toggle('tab-home-active', active);
+        btn.classList.toggle('tab-inactive', !active);
+      });
+      document.getElementById('view-home-list').classList.toggle('hidden', tabName !== 'home-list');
+      document.getElementById('view-closet').classList.toggle('hidden', tabName !== 'closet');
+      if (tabName === 'home-list') { populateHomeStoreDropdown(); renderHomeListView(); }
+      if (tabName === 'closet') renderClosetView();
+      updateBadges();
+    }
+
     function updateBadges() {
       const inStockCount = state.pantry.filter(p => p.inStock).length;
       document.getElementById('badgePantryCount').textContent = inStockCount;
       const items = aggregateGroceryItems();
       const neededCount = items.filter(i => !i.inPantry && !state.checkedKeys[i.key]).length;
       document.getElementById('badgeGroceryCount').textContent = neededCount;
+
+      const closetInStock = state.closet.filter(c => c.inStock).length;
+      document.getElementById('badgeClosetCount').textContent = closetInStock;
+      const homeNeeded = state.homeList.filter(h => !h.checked && !isInCloset(h.name)).length;
+      document.getElementById('badgeHomeListCount').textContent = homeNeeded;
     }
 
     function populateStoreDropdowns() {
@@ -546,6 +910,19 @@
         sel.appendChild(opt);
       });
       if (state.stores.includes(current)) sel.value = current;
+    }
+
+    function populateHomeStoreDropdown() {
+      const sel = document.getElementById('homeItemStore');
+      const current = sel.value;
+      sel.innerHTML = '';
+      state.homeStores.forEach(s => {
+        const opt = document.createElement('option');
+        opt.value = s;
+        opt.textContent = s;
+        sel.appendChild(opt);
+      });
+      if (state.homeStores.includes(current)) sel.value = current;
     }
 
     // ---- DELETE CONFIRMATION MODAL ----
@@ -672,8 +1049,10 @@
       document.getElementById('recipeName').value = '';
       document.getElementById('recipePeople').value = 2;
       document.getElementById('recipePortionsPerPerson').value = 1;
+      document.getElementById('ingName').value = '';
       document.getElementById('ingQty').value = '';
       ingUnitControl.reset('lb');
+      if (ingPredictControl) ingPredictControl.clear();
       state.lastTotalPortions = 2;
       document.getElementById('displayTotalPortions').textContent = '2';
       renderDraftIngredients();
@@ -979,6 +1358,161 @@
       });
     }
 
+    // ---- HOME TAB 1: HOME LIST ----
+    function renderHomeListView() {
+      const showCloset = document.getElementById('chkShowClosetItems').checked;
+      const neededCount = state.homeList.filter(h => !h.checked && !isInCloset(h.name)).length;
+      const closetMatchCount = state.homeList.filter(h => isInCloset(h.name)).length;
+      document.getElementById('homeSummaryText').textContent =
+        `${neededCount} home item(s) to buy` + (closetMatchCount ? ` · ${closetMatchCount} already in Closet` : '');
+
+      const byStore = {};
+      state.homeList.forEach(item => {
+        const inCloset = isInCloset(item.name);
+        if (!showCloset && inCloset) return;
+        const store = item.store || state.homeStores[0];
+        if (!byStore[store]) byStore[store] = [];
+        byStore[store].push({ ...item, inCloset });
+      });
+
+      const container = document.getElementById('homeListByStore');
+      container.innerHTML = '';
+      const storeNames = Object.keys(byStore).sort();
+      if (!storeNames.length) {
+        container.innerHTML = '<div class="bg-white rounded-2xl border border-dashed border-blue-200 p-8 text-center text-sm text-gray-500">No home items to show yet.</div>';
+      } else {
+        storeNames.forEach(store => {
+          const card = document.createElement('div');
+          card.className = 'bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-sm';
+          card.innerHTML = `
+            <div class="bg-blue-50 px-4 py-2.5 border-b border-blue-100 flex items-center justify-between">
+              <h3 class="font-bold text-sm text-blue-950">${escapeHtml(store)}</h3>
+              <span class="text-xs text-blue-700">${byStore[store].length} item(s)</span>
+            </div>
+            <div class="divide-y divide-gray-100"></div>
+          `;
+          const listDiv = card.querySelector('.divide-y');
+          byStore[store].slice().sort((a, b) => a.name.localeCompare(b.name)).forEach(item => {
+            const done = item.checked || item.inCloset;
+            const row = document.createElement('div');
+            row.className = `flex items-center justify-between gap-2 px-4 py-2.5 text-sm ${item.inCloset ? 'bg-blue-50/50' : ''}`;
+            row.innerHTML = `
+              <label class="flex items-center gap-2.5 flex-1 cursor-pointer min-w-0">
+                <input type="checkbox" ${done ? 'checked' : ''} ${item.inCloset ? 'disabled' : ''} class="rounded text-blue-600" />
+                <div class="min-w-0 flex flex-wrap items-center gap-1.5">
+                  <span class="${done ? 'line-through text-gray-400' : 'text-blue-950 font-medium'}">${escapeHtml(item.name)}</span>
+                  ${item.inCloset ? '<span class="inline-block text-[11px] px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 font-semibold">In Closet — No need to buy</span>' : ''}
+                </div>
+              </label>
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-semibold ${done ? 'text-gray-400' : 'text-blue-700'}">${formatQty(item.qty)} ${escapeHtml(formatUnitText(item.qty, item.unit))}</span>
+                ${!item.inCloset ? `<button data-have-home="${item.id}" class="text-[11px] px-2 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 font-semibold">Have it</button>` : ''}
+                <button data-del-home="${item.id}" class="text-red-500 hover:text-red-700 font-bold px-1.5">×</button>
+              </div>
+            `;
+            const chk = row.querySelector('input[type="checkbox"]');
+            if (!item.inCloset) {
+              chk.addEventListener('change', () => {
+                const target = state.homeList.find(h => h.id === item.id);
+                if (target) target.checked = chk.checked;
+                safeSave();
+                renderHomeListView();
+              });
+              row.querySelector('[data-have-home]').addEventListener('click', () => {
+                state.closet.unshift({
+                  id: 'c_' + Date.now(),
+                  name: item.name,
+                  qty: item.qty || '',
+                  unit: normalizeUnit(item.unit),
+                  note: item.store || 'Home',
+                  inStock: true
+                });
+                safeSave();
+                renderHomeListView();
+                showToast(`"${item.name}" moved to Closet`);
+              });
+            }
+            row.querySelector('[data-del-home]').addEventListener('click', () => {
+              state.homeList = state.homeList.filter(h => h.id !== item.id);
+              safeSave();
+              renderHomeListView();
+            });
+            listDiv.appendChild(row);
+          });
+          container.appendChild(card);
+        });
+      }
+      updateBadges();
+    }
+
+    function copyHomeListText() {
+      const items = state.homeList.filter(h => !h.checked && !isInCloset(h.name));
+      if (!items.length) {
+        showToast('No home items left to copy!');
+        return;
+      }
+      const byStore = {};
+      items.forEach(i => {
+        const store = i.store || state.homeStores[0];
+        if (!byStore[store]) byStore[store] = [];
+        byStore[store].push(i);
+      });
+      const lines = [];
+      Object.keys(byStore).sort().forEach(store => {
+        lines.push(`=== ${store} ===`);
+        byStore[store].forEach(i => {
+          lines.push(`- ${i.name}: ${formatQty(i.qty)} ${formatUnitText(i.qty, i.unit)}`.trim());
+        });
+        lines.push('');
+      });
+      navigator.clipboard.writeText(lines.join('\n')).then(() => showToast('Home list copied!'));
+    }
+
+    // ---- HOME TAB 2: CLOSET ----
+    function renderClosetView() {
+      const query = document.getElementById('searchCloset').value.trim().toLowerCase();
+      const box = document.getElementById('closetList');
+      const filtered = state.closet.filter(c =>
+        c.name.toLowerCase().includes(query) ||
+        (c.note || '').toLowerCase().includes(query)
+      );
+      if (!filtered.length) {
+        box.innerHTML = '<div class="px-4 py-8 text-center text-xs text-gray-400">No closet items yet.</div>';
+        return;
+      }
+      box.innerHTML = '';
+      filtered.forEach(item => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between gap-2 px-4 py-3 bg-white text-sm';
+        row.innerHTML = `
+          <div class="min-w-0 flex-1">
+            <span class="font-semibold ${item.inStock ? 'text-blue-950' : 'text-gray-400 line-through'}">${escapeHtml(item.name)}</span>
+            <span class="text-xs text-gray-500 ml-2">${formatQty(item.qty)} ${escapeHtml(formatUnitText(item.qty, item.unit))}</span>
+            ${item.note ? `<span class="ml-2 text-[11px] px-2 py-0.5 rounded-full bg-blue-50 text-blue-700">${escapeHtml(item.note)}</span>` : ''}
+          </div>
+          <div class="flex items-center gap-2">
+            <button data-toggle-c="${item.id}" class="text-xs px-2.5 py-1 rounded-lg font-semibold ${item.inStock ? 'bg-blue-100 text-blue-800' : 'bg-gray-100 text-gray-600'}">
+              ${item.inStock ? 'In Stock' : 'Out'}
+            </button>
+            <button data-del-c="${item.id}" class="text-red-500 hover:text-red-700 font-bold px-2">×</button>
+          </div>
+        `;
+        row.querySelector('[data-toggle-c]').addEventListener('click', () => {
+          item.inStock = !item.inStock;
+          safeSave();
+          renderClosetView();
+          updateBadges();
+        });
+        row.querySelector('[data-del-c]').addEventListener('click', () => {
+          state.closet = state.closet.filter(x => x.id !== item.id);
+          safeSave();
+          renderClosetView();
+          updateBadges();
+        });
+        box.appendChild(row);
+      });
+    }
+
     function escapeHtml(str) {
       return String(str || '').replace(/[&<>"']/g, m => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -988,6 +1522,20 @@
     // ---- INIT EVENTS ----
     ingUnitControl = setupUnitPair('ingUnit', 'ingUnitCustom', 'lb');
     pantryUnitControl = setupUnitPair('pantryUnit', 'pantryUnitCustom', 'pcs');
+    homeItemUnitControl = setupUnitPair('homeItemUnit', 'homeItemUnitCustom', 'pack');
+    closetUnitControl = setupUnitPair('closetUnit', 'closetUnitCustom', 'pcs');
+
+    ingPredictControl = bindPredictiveInput('ingName', 'ingPredictMenu', 'ingPredictHint', 'food');
+    pantryPredictControl = bindPredictiveInput('pantryName', 'pantryPredictMenu', 'pantryPredictHint', 'food');
+    homePredictControl = bindPredictiveInput('homeItemName', 'homePredictMenu', 'homePredictHint', 'home');
+    closetPredictControl = bindPredictiveInput('closetName', 'closetPredictMenu', 'closetPredictHint', 'home');
+
+    document.querySelectorAll('.mode-btn').forEach(btn => {
+      btn.addEventListener('click', () => setMode(btn.dataset.mode));
+    });
+    document.querySelectorAll('.home-nav-tab').forEach(btn => {
+      btn.addEventListener('click', () => switchHomeTab(btn.dataset.homeTab));
+    });
 
     document.getElementById('btnCancelDelete').addEventListener('click', closeDeleteModal);
     document.getElementById('btnConfirmDelete').addEventListener('click', () => {
@@ -1046,6 +1594,7 @@
       document.getElementById('ingName').value = '';
       document.getElementById('ingQty').value = '';
       ingUnitControl.reset('lb');
+      ingPredictControl.clear();
       renderDraftIngredients();
     });
 
@@ -1098,6 +1647,7 @@
       document.getElementById('pantryQty').value = '';
       pantryUnitControl.reset('pcs');
       document.getElementById('pantryNote').value = '';
+      pantryPredictControl.clear();
       safeSave();
       renderPantryView();
       updateBadges();
@@ -1120,13 +1670,99 @@
       showToast(added ? `Pulled ${added} item(s) into Pantry` : 'All needed items already in Pantry');
     });
 
+    // ---- HOME EVENTS ----
+    document.getElementById('btnAddHomeStore').addEventListener('click', () => {
+      const val = document.getElementById('newHomeStoreInput').value.trim();
+      if (!val) return;
+      if (!state.homeStores.includes(val)) {
+        state.homeStores.push(val);
+        safeSave();
+        populateHomeStoreDropdown();
+      }
+      document.getElementById('homeItemStore').value = val;
+      document.getElementById('newHomeStoreInput').value = '';
+      showToast(`Home store "${val}" ready`);
+    });
+
+    document.getElementById('btnAddHomeItem').addEventListener('click', () => {
+      const name = document.getElementById('homeItemName').value.trim();
+      if (!name) return;
+      const rawQty = document.getElementById('homeItemQty').value;
+      state.homeList.unshift({
+        id: 'h_' + Date.now(),
+        name,
+        qty: rawQty === '' ? 1 : snapToHalfUnit(rawQty),
+        unit: homeItemUnitControl.getValue(),
+        store: document.getElementById('homeItemStore').value || state.homeStores[0],
+        checked: false
+      });
+      document.getElementById('homeItemName').value = '';
+      document.getElementById('homeItemQty').value = '';
+      homeItemUnitControl.reset('pack');
+      homePredictControl.clear();
+      safeSave();
+      renderHomeListView();
+      showToast(`Added "${name}" to Home List`);
+    });
+
+    document.getElementById('btnClearHomeList').addEventListener('click', () => {
+      state.homeList = state.homeList.filter(h => !h.checked);
+      safeSave();
+      renderHomeListView();
+    });
+    document.getElementById('chkShowClosetItems').addEventListener('change', renderHomeListView);
+    document.getElementById('btnCopyHomeList').addEventListener('click', copyHomeListText);
+
+    document.getElementById('btnAddCloset').addEventListener('click', () => {
+      const name = document.getElementById('closetName').value.trim();
+      if (!name) return;
+      const rawQty = document.getElementById('closetQty').value;
+      state.closet.unshift({
+        id: 'c_' + Date.now(),
+        name,
+        qty: rawQty === '' ? '' : snapToHalfUnit(rawQty),
+        unit: closetUnitControl.getValue(),
+        note: document.getElementById('closetNote').value.trim(),
+        inStock: true
+      });
+      document.getElementById('closetName').value = '';
+      document.getElementById('closetQty').value = '';
+      closetUnitControl.reset('pcs');
+      document.getElementById('closetNote').value = '';
+      closetPredictControl.clear();
+      safeSave();
+      renderClosetView();
+      updateBadges();
+      showToast(`Added "${name}" to Closet`);
+    });
+    document.getElementById('searchCloset').addEventListener('input', renderClosetView);
+
+    document.getElementById('btnQuickAddFromHomeList').addEventListener('click', () => {
+      const needed = state.homeList.filter(h => !h.checked && !isInCloset(h.name));
+      let added = 0;
+      needed.forEach(h => {
+        if (!state.closet.some(c => normalizeName(c.name) === normalizeName(h.name))) {
+          state.closet.unshift({ id: 'c_' + Date.now() + '_' + added, name: h.name, qty: snapToHalfUnit(h.qty || 1), unit: normalizeUnit(h.unit), note: h.store || 'From list', inStock: true });
+          added++;
+        }
+      });
+      safeSave();
+      renderClosetView();
+      updateBadges();
+      showToast(added ? `Pulled ${added} item(s) into Closet` : 'All needed home items already in Closet');
+    });
+
+    // ---- BACKUP ----
     document.getElementById('btnExportBackup').addEventListener('click', () => {
       const blob = new Blob([JSON.stringify({
         recipes: state.recipes,
         stores: state.stores,
         plan: state.plan,
         pantry: state.pantry,
-        checkedKeys: state.checkedKeys
+        checkedKeys: state.checkedKeys,
+        homeStores: state.homeStores,
+        homeList: state.homeList,
+        closet: state.closet
       }, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -1148,10 +1784,16 @@
           state.plan = Array.isArray(parsed.plan) ? parsed.plan : state.plan;
           state.pantry = Array.isArray(parsed.pantry) ? parsed.pantry : state.pantry;
           state.checkedKeys = parsed.checkedKeys || state.checkedKeys;
+          state.homeStores = Array.isArray(parsed.homeStores) ? parsed.homeStores : state.homeStores;
+          state.homeList = Array.isArray(parsed.homeList) ? parsed.homeList : state.homeList;
+          state.closet = Array.isArray(parsed.closet) ? parsed.closet : state.closet;
           normalizeStoredUnits();
           safeSave();
           populateStoreDropdowns();
+          populateHomeStoreDropdown();
           renderRecipesList();
+          renderHomeListView();
+          renderClosetView();
           updateBadges();
           showToast('Backup restored!');
         } catch (err) {
@@ -1164,6 +1806,7 @@
 
     safeLoad();
     populateStoreDropdowns();
+    populateHomeStoreDropdown();
     renderRecipesList();
     updateBadges();
   </script>

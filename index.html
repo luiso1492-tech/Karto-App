@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pantry & Cart — Recipe & Smart Grocery List</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+    .tab-active { background-color: #16a34a; color: #ffffff; }
+    .tab-inactive { background-color: #f3f4f6; color: #374151; }
+    .tab-inactive:hover { background-color: #e5e7eb; }
+  </style>
+</head>
+<body class="bg-gray-50 text-gray-900 min-h-screen pb-16">
+  <!-- Header -->
+  <header class="bg-white border-b border-gray-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-4xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <span class="text-2xl">🛒</span>
+        <h1 class="text-xl font-bold text-gray-900 tracking-tight">Pantry & Cart</h1>
+      </div>
+      <div class="flex items-center gap-2 text-xs">
+        <button id="btnExportBackup" class="px-3 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium transition">Export JSON</button>
+        <label class="px-3 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium cursor-pointer transition">
+          Import JSON
+          <input id="inputImportBackup" type="file" accept=".json" class="hidden" />
+        </label>
+      </div>
+    </div>
+    <!-- Top Navigation Tabs -->
+    <nav class="max-w-4xl mx-auto px-4 pb-3 flex gap-2 overflow-x-auto">
+      <button data-tab="recipes" class="nav-tab tab-active px-3.5 py-2 rounded-lg text-sm font-semibold whitespace-nowrap transition">
+        1. My Recipes
+      </button>
+      <button data-tab="create" class="nav-tab tab-inactive px-3.5 py-2 rounded-lg text-sm font-semibold whitespace-nowrap transition">
+        2. Create Recipe
+      </button>
+      <button data-tab="grocery" class="nav-tab tab-inactive px-3.5 py-2 rounded-lg text-sm font-semibold whitespace-nowrap transition flex items-center gap-1.5">
+        3. Grocery List
+        <span id="badgeGroceryCount" class="px-1.5 py-0.5 text-xs rounded-full bg-white/20 font-bold">0</span>
+      </button>
+      <button data-tab="pantry" class="nav-tab tab-inactive px-3.5 py-2 rounded-lg text-sm font-semibold whitespace-nowrap transition flex items-center gap-1.5">
+        4. Pantry
+        <span id="badgePantryCount" class="px-1.5 py-0.5 text-xs rounded-full bg-emerald-100 text-emerald-800 font-bold">0</span>
+      </button>
+    </nav>
+  </header>
+
+  <main class="max-w-4xl mx-auto px-4 pt-5">
+    <!-- Toast -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-gray-900 text-white text-sm px-4 py-2.5 rounded-xl shadow-lg"></div>
+
+    <!-- TAB 1: MY RECIPES -->
+    <section id="view-recipes" class="space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <input id="searchRecipes" type="text" placeholder="Search recipes or ingredients..." class="w-full sm:w-80 px-3.5 py-2 rounded-xl border border-gray-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-green-500" />
+        <button id="btnGoCreate" class="px-4 py-2 rounded-xl bg-green-600 hover:bg-green-700 text-white text-sm font-semibold transition">
+          + New Recipe
+        </button>
+      </div>
+      <div id="recipesList" class="grid gap-4 sm:grid-cols-2"></div>
+      <div id="emptyRecipes" class="hidden text-center py-12 bg-white rounded-2xl border border-dashed border-gray-300">
+        <p class="text-gray-500 text-sm mb-3">No recipes found.</p>
+        <button id="btnEmptyCreate" class="px-4 py-2 rounded-xl bg-green-600 text-white text-sm font-semibold">Create your first recipe</button>
+      </div>
+    </section>
+
+    <!-- TAB 2: CREATE / EDIT RECIPE -->
+    <section id="view-create" class="hidden space-y-5">
+      <div class="bg-white rounded-2xl border border-gray-200 p-5 shadow-sm space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 id="formTitle" class="text-lg font-bold text-gray-900">Create New Recipe</h2>
+          <button id="btnCancelEdit" class="hidden text-sm text-gray-500 hover:text-gray-800 underline">Cancel Edit</button>
+        </div>
+
+        <div class="grid gap-4 sm:grid-cols-2">
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Recipe Name *</label>
+            <input id="recipeName" type="text" placeholder="e.g., Chicken Tacos" class="w-full px-3.5 py-2 rounded-xl border border-gray-300 text-sm focus:ring-2 focus:ring-green-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">How many people?</label>
+            <input id="recipePeople" type="number" min="1" value="2" class="w-full px-3.5 py-2 rounded-xl border border-gray-300 text-sm focus:ring-2 focus:ring-green-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Portions per person</label>
+            <input id="recipePortionsPerPerson" type="number" min="1" value="1" class="w-full px-3.5 py-2 rounded-xl border border-gray-300 text-sm focus:ring-2 focus:ring-green-500 focus:outline-none" />
+          </div>
+        </div>
+        <div class="flex items-center justify-between bg-green-50 border border-green-200 rounded-xl px-4 py-2.5 text-sm">
+          <span class="text-green-900 font-medium">Total Portions for this Recipe: <strong id="displayTotalPortions">2</strong></span>
+          <label class="flex items-center gap-2 text-xs text-green-800 cursor-pointer">
+            <input id="chkAutoScale" type="checkbox" checked class="rounded text-green-600" />
+            Auto-scale ingredients when changing people/portions
+          </label>
+        </div>
+
+        <!-- Add Ingredient Row -->
+        <div class="border-t border-gray-100 pt-4 space-y-3">
+          <h3 class="text-sm font-bold text-gray-800">Ingredients</h3>
+          <div class="grid gap-2 sm:grid-cols-12">
+            <input id="ingName" type="text" placeholder="Ingredient (e.g., Chicken Breast)" class="sm:col-span-4 px-3 py-2 rounded-lg border border-gray-300 text-sm" />
+            <input id="ingQty" type="number" step="any" min="0" placeholder="Qty" class="sm:col-span-2 px-3 py-2 rounded-lg border border-gray-300 text-sm" />
+            <input id="ingUnit" type="text" placeholder="Unit (lb, cups)" class="sm:col-span-2 px-3 py-2 rounded-lg border border-gray-300 text-sm" />
+            <select id="ingStore" class="sm:col-span-3 px-3 py-2 rounded-lg border border-gray-300 text-sm bg-white"></select>
+            <button id="btnAddIngredient" type="button" class="sm:col-span-1 px-3 py-2 rounded-lg bg-gray-900 hover:bg-gray-800 text-white text-sm font-semibold">+</button>
+          </div>
+          <!-- Custom Store Quick Add -->
+          <div class="flex items-center gap-2 text-xs">
+            <input id="newStoreInput" type="text" placeholder="Add custom store..." class="px-2.5 py-1 rounded-lg border border-gray-300 w-48" />
+            <button id="btnAddStore" type="button" class="px-2.5 py-1 rounded-lg bg-gray-200 hover:bg-gray-300 font-medium">Add Store</button>
+          </div>
+
+          <div id="recipeIngredientsList" class="divide-y divide-gray-100 border border-gray-200 rounded-xl overflow-hidden bg-gray-50/50"></div>
+        </div>
+
+        <div class="pt-2 flex justify-end gap-2">
+          <button id="btnSaveRecipe" type="button" class="px-5 py-2.5 rounded-xl bg-green-600 hover:bg-green-700 text-white text-sm font-bold shadow-sm transition">
+            Save Recipe
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: GROCERY LIST -->
+    <section id="view-grocery" class="hidden space-y-5">
+      <!-- Active Recipes Plan -->
+      <div class="bg-white rounded-2xl border border-gray-200 p-4 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-base font-bold text-gray-900">Selected Recipes</h2>
+          <button id="btnClearPlan" class="text-xs text-red-600 hover:underline font-medium">Clear All</button>
+        </div>
+        <div id="planList" class="space-y-2"></div>
+        <p id="emptyPlanMsg" class="text-sm text-gray-500 py-2">No recipes added yet. Go to <strong>1. My Recipes</strong> and tap <strong>+ Add to List</strong>.</p>
+      </div>
+
+      <!-- Grocery Controls -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-bold text-gray-900">Grocery List by Store</h2>
+          <p id="grocerySummaryText" class="text-xs text-gray-500">0 items to buy</p>
+        </div>
+        <div class="flex items-center gap-3">
+          <label class="flex items-center gap-1.5 text-xs font-medium text-gray-700 cursor-pointer">
+            <input id="chkShowPantryItems" type="checkbox" checked class="rounded text-green-600" />
+            Show Pantry items
+          </label>
+          <button id="btnCopyGroceryList" class="px-3.5 py-2 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold transition">
+            Copy List
+          </button>
+        </div>
+      </div>
+
+      <div id="groceryByStore" class="space-y-4"></div>
+    </section>
+
+    <!-- TAB 4: PANTRY -->
+    <section id="view-pantry" class="hidden space-y-5">
+      <div class="bg-white rounded-2xl border border-gray-200 p-5 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-lg font-bold text-gray-900">Pantry (What You Already Have)</h2>
+            <p class="text-xs text-gray-500">Items marked <strong>In Stock</strong> are automatically crossed off your Grocery List.</p>
+          </div>
+          <button id="btnQuickAddFromGrocery" class="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-semibold transition">
+            + Pull Needed Items
+          </button>
+        </div>
+
+        <div class="grid gap-2 sm:grid-cols-12">
+          <input id="pantryName" type="text" placeholder="Item name (e.g., Olive Oil)" class="sm:col-span-5 px-3 py-2 rounded-lg border border-gray-300 text-sm" />
+          <input id="pantryQty" type="number" step="any" min="0" placeholder="Qty (opt)" class="sm:col-span-2 px-3 py-2 rounded-lg border border-gray-300 text-sm" />
+          <input id="pantryUnit" type="text" placeholder="Unit (opt)" class="sm:col-span-2 px-3 py-2 rounded-lg border border-gray-300 text-sm" />
+          <input id="pantryNote" type="text" placeholder="Note/Category" class="sm:col-span-2 px-3 py-2 rounded-lg border border-gray-300 text-sm" />
+          <button id="btnAddPantry" type="button" class="sm:col-span-1 px-3 py-2 rounded-lg bg-green-600 hover:bg-green-700 text-white text-sm font-semibold">+</button>
+        </div>
+
+        <input id="searchPantry" type="text" placeholder="Search pantry..." class="w-full px-3.5 py-2 rounded-xl border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-green-500" />
+
+        <div id="pantryList" class="divide-y divide-gray-100 border border-gray-200 rounded-xl overflow-hidden"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_KEY = 'pantry_cart_app_v2';
+    const DEFAULT_STORES = [
+      'Whole Foods',
+      'Sprouts',
+      "Mariana's Supermarkets",
+      "Smith's",
+      'Costco',
+      'Target',
+      "Trader Joe's"
+    ];
+
+    const SAMPLE_RECIPES = [
+      {
+        id: 'r1',
+        name: 'Chicken Fajita Bowls',
+        people: 2,
+        portionsPerPerson: 1,
+        ingredients: [
+          { name: 'Chicken Breast', qty: 1, unit: 'lb', store: 'Sprouts' },
+          { name: 'Bell Peppers', qty: 2, unit: 'pcs', store: "Mariana's Supermarkets" },
+          { name: 'Jasmine Rice', qty: 1, unit: 'cup', store: 'Costco' },
+          { name: 'Olive Oil', qty: 2, unit: 'tbsp', store: 'Costco' }
+        ]
+      },
+      {
+        id: 'r2',
+        name: 'Avocado Egg Toast',
+        people: 2,
+        portionsPerPerson: 1,
+        ingredients: [
+          { name: 'Sourdough Bread', qty: 4, unit: 'slices', store: 'Whole Foods' },
+          { name: 'Avocado', qty: 1, unit: 'pc', store: "Mariana's Supermarkets" },
+          { name: 'Eggs', qty: 4, unit: 'pcs', store: "Smith's" }
+        ]
+      }
+    ];
+
+    let state = {
+      recipes: [],
+      stores: [...DEFAULT_STORES],
+      plan: [], // { recipeId, people, portionsPerPerson }
+      pantry: [], // { id, name, qty, unit, note, inStock }
+      checkedKeys: {},
+      editingRecipeId: null,
+      draftIngredients: [],
+      lastTotalPortions: 2
+    };
+
+    function safeLoad() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state.recipes = Array.isArray(parsed.recipes) ? parsed.recipes : SAMPLE_RECIPES;
+          state.stores = Array.isArray(parsed.stores) && parsed.stores.length ? parsed.stores : [...DEFAULT_STORES];
+          state.plan = Array.isArray(parsed.plan) ? parsed.plan : [];
+          state.pantry = Array.isArray(parsed.pantry) ? parsed.pantry : [
+            { id: 'p1', name: 'Olive Oil', qty: 1, unit: 'bottle', note: 'Staple', inStock: true }
+          ];
+          state.checkedKeys = parsed.checkedKeys || {};
+        } else {
+          state.recipes = SAMPLE_RECIPES;
+          state.pantry = [
+            { id: 'p1', name: 'Olive Oil', qty: 1, unit: 'bottle', note: 'Staple', inStock: true }
+          ];
+          safeSave();
+        }
+      } catch (e) {
+        state.recipes = SAMPLE_RECIPES;
+      }
+    }
+
+    function safeSave() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          recipes: state.recipes,
+          stores: state.stores,
+          plan: state.plan,
+          pantry: state.pantry,
+          checkedKeys: state.checkedKeys
+        }));
+      } catch (e) {}
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
+    }
+
+    function normalizeName(name) {
+      return String(name || '').trim().toLowerCase().replace(/s$/, '');
+    }
+
+    function formatQty(val) {
+      if (val === '' || val === null || val === undefined || isNaN(val)) return '';
+      const num = Number(val);
+      return Number.isInteger(num) ? String(num) : num.toFixed(2).replace(/\.?0+$/, '');
+    }
+
+    function isInPantry(name) {
+      const target = normalizeName(name);
+      return state.pantry.some(p => p.inStock && normalizeName(p.name) === target);
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        const active = btn.dataset.tab === tabName;
+        btn.classList.toggle('tab-active', active);
+        btn.classList.toggle('tab-inactive', !active);
+      });
+      ['recipes', 'create', 'grocery', 'pantry'].forEach(v => {
+        document.getElementById(`view-${v}`).classList.toggle('hidden', v !== tabName);
+      });
+      if (tabName === 'recipes') renderRecipesList();
+      if (tabName === 'create') { populateStoreDropdowns(); renderDraftIngredients(); }
+      if (tabName === 'grocery') renderGroceryView();
+      if (tabName === 'pantry') renderPantryView();
+      updateBadges();
+    }
+
+    function updateBadges() {
+      const inStockCount = state.pantry.filter(p => p.inStock).length;
+      document.getElementById('badgePantryCount').textContent = inStockCount;
+      const items = aggregateGroceryItems();
+      const neededCount = items.filter(i => !i.inPantry && !state.checkedKeys[i.key]).length;
+      document.getElementById('badgeGroceryCount').textContent = neededCount;
+    }
+
+    function populateStoreDropdowns() {
+      const sel = document.getElementById('ingStore');
+      const current = sel.value;
+      sel.innerHTML = '';
+      state.stores.forEach(s => {
+        const opt = document.createElement('option');
+        opt.value = s;
+        opt.textContent = s;
+        sel.appendChild(opt);
+      });
+      if (state.stores.includes(current)) sel.value = current;
+    }
+
+    // ---- TAB 1: RECIPES ----
+    function renderRecipesList() {
+      const query = document.getElementById('searchRecipes').value.trim().toLowerCase();
+      const list = document.getElementById('recipesList');
+      const empty = document.getElementById('emptyRecipes');
+      const filtered = state.recipes.filter(r =>
+        r.name.toLowerCase().includes(query) ||
+        r.ingredients.some(i => i.name.toLowerCase().includes(query))
+      );
+
+      list.innerHTML = '';
+      empty.classList.toggle('hidden', filtered.length > 0);
+
+      filtered.forEach(recipe => {
+        const totalPortions = (recipe.people || 1) * (recipe.portionsPerPerson || 1);
+        const card = document.createElement('div');
+        card.className = 'bg-white rounded-2xl border border-gray-200 p-4 shadow-sm flex flex-col justify-between gap-3';
+        card.innerHTML = `
+          <div>
+            <div class="flex items-start justify-between gap-2">
+              <h3 class="font-bold text-gray-900 text-base">${escapeHtml(recipe.name)}</h3>
+              <span class="text-xs px-2 py-0.5 rounded-full bg-gray-100 text-gray-700 font-medium whitespace-nowrap">
+                ${recipe.people} ppl · ${totalPortions} portions
+              </span>
+            </div>
+            <p class="text-xs text-gray-500 mt-1">${recipe.ingredients.length} ingredient(s)</p>
+            <ul class="mt-2.5 space-y-1 text-xs text-gray-700">
+              ${recipe.ingredients.slice(0, 4).map(i =>
+                `<li class="flex justify-between gap-2">
+                  <span>${escapeHtml(i.name)}</span>
+                  <span class="text-gray-500">${formatQty(i.qty)} ${escapeHtml(i.unit || '')}</span>
+                </li>`
+              ).join('')}
+              ${recipe.ingredients.length > 4 ? `<li class="text-gray-400 italic">+${recipe.ingredients.length - 4} more...</li>` : ''}
+            </ul>
+          </div>
+          <div class="flex flex-wrap gap-2 pt-2 border-t border-gray-100">
+            <button data-add="${recipe.id}" class="flex-1 px-3 py-1.5 rounded-lg bg-green-600 hover:bg-green-700 text-white text-xs font-semibold transition">+ Add to List</button>
+            <button data-edit="${recipe.id}" class="px-2.5 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-medium">Edit</button>
+            <button data-dup="${recipe.id}" class="px-2.5 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-medium">Copy</button>
+            <button data-del="${recipe.id}" class="px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-xs font-medium">Del</button>
+          </div>
+        `;
+        card.querySelector('[data-add]').addEventListener('click', () => addRecipeToPlan(recipe.id));
+        card.querySelector('[data-edit]').addEventListener('click', () => startEditRecipe(recipe.id));
+        card.querySelector('[data-dup]').addEventListener('click', () => duplicateRecipe(recipe.id));
+        card.querySelector('[data-del]').addEventListener('click', () => deleteRecipe(recipe.id));
+        list.appendChild(card);
+      });
+    }
+
+    function addRecipeToPlan(recipeId) {
+      const r = state.recipes.find(x => x.id === recipeId);
+      if (!r) return;
+      state.plan.push({
+        planId: 'pl_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        recipeId: r.id,
+        people: r.people || 2,
+        portionsPerPerson: r.portionsPerPerson || 1
+      });
+      safeSave();
+      updateBadges();
+      showToast(`Added "${r.name}" to Grocery List`);
+    }
+
+    function duplicateRecipe(recipeId) {
+      const r = state.recipes.find(x => x.id === recipeId);
+      if (!r) return;
+      const copy = JSON.parse(JSON.stringify(r));
+      copy.id = 'r_' + Date.now();
+      copy.name = `${r.name} (Copy)`;
+      state.recipes.unshift(copy);
+      safeSave();
+      renderRecipesList();
+      showToast('Recipe duplicated');
+    }
+
+    function deleteRecipe(recipeId) {
+      state.recipes = state.recipes.filter(x => x.id !== recipeId);
+      state.plan = state.plan.filter(p => p.recipeId !== recipeId);
+      safeSave();
+      renderRecipesList();
+      updateBadges();
+      showToast('Recipe deleted');
+    }
+
+    // ---- TAB 2: CREATE / EDIT ----
+    function resetCreateForm() {
+      state.editingRecipeId = null;
+      state.draftIngredients = [];
+      document.getElementById('formTitle').textContent = 'Create New Recipe';
+      document.getElementById('btnCancelEdit').classList.add('hidden');
+      document.getElementById('recipeName').value = '';
+      document.getElementById('recipePeople').value = 2;
+      document.getElementById('recipePortionsPerPerson').value = 1;
+      state.lastTotalPortions = 2;
+      document.getElementById('displayTotalPortions').textContent = '2';
+      renderDraftIngredients();
+    }
+
+    function startEditRecipe(recipeId) {
+      const r = state.recipes.find(x => x.id === recipeId);
+      if (!r) return;
+      state.editingRecipeId = r.id;
+      state.draftIngredients = JSON.parse(JSON.stringify(r.ingredients));
+      document.getElementById('formTitle').textContent = 'Edit Recipe';
+      document.getElementById('btnCancelEdit').classList.remove('hidden');
+      document.getElementById('recipeName').value = r.name;
+      document.getElementById('recipePeople').value = r.people || 2;
+      document.getElementById('recipePortionsPerPerson').value = r.portionsPerPerson || 1;
+      state.lastTotalPortions = (r.people || 2) * (r.portionsPerPerson || 1);
+      document.getElementById('displayTotalPortions').textContent = state.lastTotalPortions;
+      switchTab('create');
+    }
+
+    function handlePortionChange() {
+      const ppl = Math.max(1, Number(document.getElementById('recipePeople').value) || 1);
+      const ppp = Math.max(1, Number(document.getElementById('recipePortionsPerPerson').value) || 1);
+      const newTotal = ppl * ppp;
+      document.getElementById('displayTotalPortions').textContent = newTotal;
+      if (document.getElementById('chkAutoScale').checked && state.lastTotalPortions > 0 && newTotal !== state.lastTotalPortions) {
+        const factor = newTotal / state.lastTotalPortions;
+        state.draftIngredients.forEach(ing => {
+          if (ing.qty !== '' && !isNaN(ing.qty)) {
+            ing.qty = Number((Number(ing.qty) * factor).toFixed(3));
+          }
+        });
+        renderDraftIngredients();
+      }
+      state.lastTotalPortions = newTotal;
+    }
+
+    function renderDraftIngredients() {
+      const box = document.getElementById('recipeIngredientsList');
+      if (!state.draftIngredients.length) {
+        box.innerHTML = '<div class="px-4 py-4 text-center text-xs text-gray-400">No ingredients added yet.</div>';
+        return;
+      }
+      box.innerHTML = '';
+      state.draftIngredients.forEach((ing, idx) => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between gap-2 px-3 py-2 text-sm bg-white';
+        row.innerHTML = `
+          <div class="flex-1 min-w-0">
+            <span class="font-medium text-gray-900">${escapeHtml(ing.name)}</span>
+            <span class="text-xs text-gray-500 ml-2">${formatQty(ing.qty)} ${escapeHtml(ing.unit || '')}</span>
+          </div>
+          <span class="text-xs px-2 py-0.5 rounded-full bg-gray-100 text-gray-600">${escapeHtml(ing.store)}</span>
+          <button data-rm="${idx}" class="text-red-500 hover:text-red-700 text-xs font-bold px-2">×</button>
+        `;
+        row.querySelector('[data-rm]').addEventListener('click', () => {
+          state.draftIngredients.splice(idx, 1);
+          renderDraftIngredients();
+        });
+        box.appendChild(row);
+      });
+    }
+
+    // ---- TAB 3: GROCERY LIST ----
+    function aggregateGroceryItems() {
+      const map = new Map();
+      state.plan.forEach(entry => {
+        const recipe = state.recipes.find(r => r.id === entry.recipeId);
+        if (!recipe) return;
+        const baseTotal = Math.max(1, (recipe.people || 1) * (recipe.portionsPerPerson || 1));
+        const targetTotal = Math.max(1, (entry.people || 1) * (entry.portionsPerPerson || 1));
+        const scale = targetTotal / baseTotal;
+
+        recipe.ingredients.forEach(ing => {
+          const normName = normalizeName(ing.name);
+          const normUnit = (ing.unit || '').trim().toLowerCase();
+          const store = ing.store || state.stores[0];
+          const key = `${store}__${normName}__${normUnit}`;
+          if (!map.has(key)) {
+            map.set(key, {
+              key,
+              name: ing.name,
+              qty: 0,
+              unit: ing.unit || '',
+              store,
+              inPantry: isInPantry(ing.name)
+            });
+          }
+          const item = map.get(key);
+          item.qty += (Number(ing.qty) || 0) * scale;
+        });
+      });
+      return Array.from(map.values());
+    }
+
+    function renderGroceryView() {
+      const planList = document.getElementById('planList');
+      const emptyPlanMsg = document.getElementById('emptyPlanMsg');
+      planList.innerHTML = '';
+      emptyPlanMsg.classList.toggle('hidden', state.plan.length > 0);
+
+      state.plan.forEach((entry, idx) => {
+        const recipe = state.recipes.find(r => r.id === entry.recipeId);
+        if (!recipe) return;
+        const row = document.createElement('div');
+        row.className = 'flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-gray-50 border border-gray-200 text-sm';
+        row.innerHTML = `
+          <span class="font-semibold text-gray-800">${escapeHtml(recipe.name)}</span>
+          <div class="flex items-center gap-2 text-xs">
+            <label class="flex items-center gap-1">People
+              <input data-p="${idx}" type="number" min="1" value="${entry.people}" class="w-12 px-1.5 py-1 rounded border border-gray-300 bg-white text-center" />
+            </label>
+            <label class="flex items-center gap-1">Portions/ea
+              <input data-pp="${idx}" type="number" min="1" value="${entry.portionsPerPerson}" class="w-12 px-1.5 py-1 rounded border border-gray-300 bg-white text-center" />
+            </label>
+            <button data-rm-plan="${idx}" class="text-red-500 hover:text-red-700 font-bold px-2">×</button>
+          </div>
+        `;
+        row.querySelector('[data-p]').addEventListener('change', e => {
+          entry.people = Math.max(1, Number(e.target.value) || 1);
+          safeSave();
+          renderGroceryView();
+        });
+        row.querySelector('[data-pp]').addEventListener('change', e => {
+          entry.portionsPerPerson = Math.max(1, Number(e.target.value) || 1);
+          safeSave();
+          renderGroceryView();
+        });
+        row.querySelector('[data-rm-plan]').addEventListener('click', () => {
+          state.plan.splice(idx, 1);
+          safeSave();
+          renderGroceryView();
+        });
+        planList.appendChild(row);
+      });
+
+      const showPantry = document.getElementById('chkShowPantryItems').checked;
+      const items = aggregateGroceryItems();
+      const neededCount = items.filter(i => !i.inPantry && !state.checkedKeys[i.key]).length;
+      const pantryMatchCount = items.filter(i => i.inPantry).length;
+      document.getElementById('grocerySummaryText').textContent =
+        `${neededCount} item(s) to buy` + (pantryMatchCount ? ` · ${pantryMatchCount} already in Pantry` : '');
+
+      const byStore = {};
+      items.forEach(item => {
+        if (!showPantry && item.inPantry) return;
+        if (!byStore[item.store]) byStore[item.store] = [];
+        byStore[item.store].push(item);
+      });
+
+      const container = document.getElementById('groceryByStore');
+      container.innerHTML = '';
+      const storeNames = Object.keys(byStore).sort();
+      if (!storeNames.length) {
+        container.innerHTML = '<div class="bg-white rounded-2xl border border-dashed border-gray-300 p-8 text-center text-sm text-gray-500">Nothing to show here yet.</div>';
+      } else {
+        storeNames.forEach(store => {
+          const card = document.createElement('div');
+          card.className = 'bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-sm';
+          card.innerHTML = `
+            <div class="bg-gray-100 px-4 py-2.5 border-b border-gray-200 flex items-center justify-between">
+              <h3 class="font-bold text-sm text-gray-900">${escapeHtml(store)}</h3>
+              <span class="text-xs text-gray-500">${byStore[store].length} item(s)</span>
+            </div>
+            <div class="divide-y divide-gray-100"></div>
+          `;
+          const listDiv = card.querySelector('.divide-y');
+          byStore[store].forEach(item => {
+            const checked = !!state.checkedKeys[item.key];
+            const row = document.createElement('div');
+            row.className = `flex items-center justify-between gap-2 px-4 py-2.5 text-sm ${item.inPantry ? 'bg-emerald-50/60' : ''}`;
+            row.innerHTML = `
+              <label class="flex items-center gap-2.5 flex-1 cursor-pointer min-w-0">
+                <input type="checkbox" ${checked || item.inPantry ? 'checked' : ''} ${item.inPantry ? 'disabled' : ''} class="rounded text-green-600" />
+                <div class="min-w-0">
+                  <span class="${checked || item.inPantry ? 'line-through text-gray-400' : 'text-gray-900 font-medium'}">${escapeHtml(item.name)}</span>
+                  ${item.inPantry ? '<span class="ml-2 inline-block text-[11px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold">In Pantry — No need to buy</span>' : ''}
+                </div>
+              </label>
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-semibold ${checked || item.inPantry ? 'text-gray-400' : 'text-gray-700'}">${formatQty(item.qty)} ${escapeHtml(item.unit)}</span>
+                ${!item.inPantry ? `<button data-have="${escapeHtml(item.name)}" class="text-[11px] px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-semibold">Have it</button>` : ''}
+              </div>
+            `;
+            const chk = row.querySelector('input[type="checkbox"]');
+            if (!item.inPantry) {
+              chk.addEventListener('change', () => {
+                state.checkedKeys[item.key] = chk.checked;
+                safeSave();
+                renderGroceryView();
+              });
+              row.querySelector('[data-have]').addEventListener('click', () => {
+                state.pantry.unshift({
+                  id: 'p_' + Date.now(),
+                  name: item.name,
+                  qty: item.qty || '',
+                  unit: item.unit || '',
+                  note: 'Added from list',
+                  inStock: true
+                });
+                safeSave();
+                renderGroceryView();
+                showToast(`"${item.name}" moved to Pantry`);
+              });
+            }
+            listDiv.appendChild(row);
+          });
+          container.appendChild(card);
+        });
+      }
+      updateBadges();
+    }
+
+    function copyGroceryListText() {
+      const items = aggregateGroceryItems().filter(i => !i.inPantry && !state.checkedKeys[i.key]);
+      if (!items.length) {
+        showToast('No items left to copy!');
+        return;
+      }
+      const byStore = {};
+      items.forEach(i => {
+        if (!byStore[i.store]) byStore[i.store] = [];
+        byStore[i.store].push(i);
+      });
+      const lines = [];
+      Object.keys(byStore).sort().forEach(store => {
+        lines.push(`=== ${store} ===`);
+        byStore[store].forEach(i => {
+          lines.push(`- ${i.name}: ${formatQty(i.qty)} ${i.unit}`.trim());
+        });
+        lines.push('');
+      });
+      navigator.clipboard.writeText(lines.join('\n')).then(() => showToast('Grocery list copied!'));
+    }
+
+    // ---- TAB 4: PANTRY ----
+    function renderPantryView() {
+      const query = document.getElementById('searchPantry').value.trim().toLowerCase();
+      const box = document.getElementById('pantryList');
+      const filtered = state.pantry.filter(p =>
+        p.name.toLowerCase().includes(query) ||
+        (p.note || '').toLowerCase().includes(query)
+      );
+      if (!filtered.length) {
+        box.innerHTML = '<div class="px-4 py-8 text-center text-xs text-gray-400">No pantry items yet.</div>';
+        return;
+      }
+      box.innerHTML = '';
+      filtered.forEach(item => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between gap-2 px-4 py-3 bg-white text-sm';
+        row.innerHTML = `
+          <div class="min-w-0 flex-1">
+            <span class="font-semibold ${item.inStock ? 'text-gray-900' : 'text-gray-400 line-through'}">${escapeHtml(item.name)}</span>
+            <span class="text-xs text-gray-500 ml-2">${formatQty(item.qty)} ${escapeHtml(item.unit || '')}</span>
+            ${item.note ? `<span class="ml-2 text-[11px] px-2 py-0.5 rounded-full bg-gray-100 text-gray-600">${escapeHtml(item.note)}</span>` : ''}
+          </div>
+          <div class="flex items-center gap-2">
+            <button data-toggle="${item.id}" class="text-xs px-2.5 py-1 rounded-lg font-semibold ${item.inStock ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-100 text-gray-600'}">
+              ${item.inStock ? 'In Stock' : 'Out'}
+            </button>
+            <button data-del-p="${item.id}" class="text-red-500 hover:text-red-700 font-bold px-2">×</button>
+          </div>
+        `;
+        row.querySelector('[data-toggle]').addEventListener('click', () => {
+          item.inStock = !item.inStock;
+          safeSave();
+          renderPantryView();
+          updateBadges();
+        });
+        row.querySelector('[data-del-p]').addEventListener('click', () => {
+          state.pantry = state.pantry.filter(x => x.id !== item.id);
+          safeSave();
+          renderPantryView();
+          updateBadges();
+        });
+        box.appendChild(row);
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    // ---- INIT EVENTS ----
+    document.querySelectorAll('.nav-tab').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+    document.getElementById('btnGoCreate').addEventListener('click', () => { resetCreateForm(); switchTab('create'); });
+    document.getElementById('btnEmptyCreate').addEventListener('click', () => { resetCreateForm(); switchTab('create'); });
+    document.getElementById('btnCancelEdit').addEventListener('click', () => { resetCreateForm(); switchTab('recipes'); });
+    document.getElementById('searchRecipes').addEventListener('input', renderRecipesList);
+    document.getElementById('recipePeople').addEventListener('input', handlePortionChange);
+    document.getElementById('recipePortionsPerPerson').addEventListener('input', handlePortionChange);
+
+    document.getElementById('btnAddStore').addEventListener('click', () => {
+      const val = document.getElementById('newStoreInput').value.trim();
+      if (!val) return;
+      if (!state.stores.includes(val)) {
+        state.stores.push(val);
+        safeSave();
+        populateStoreDropdowns();
+      }
+      document.getElementById('ingStore').value = val;
+      document.getElementById('newStoreInput').value = '';
+      showToast(`Store "${val}" ready`);
+    });
+
+    document.getElementById('btnAddIngredient').addEventListener('click', () => {
+      const name = document.getElementById('ingName').value.trim();
+      const qty = document.getElementById('ingQty').value;
+      const unit = document.getElementById('ingUnit').value.trim();
+      const store = document.getElementById('ingStore').value;
+      if (!name) return;
+      state.draftIngredients.push({ name, qty: qty === '' ? 1 : Number(qty), unit, store });
+      document.getElementById('ingName').value = '';
+      document.getElementById('ingQty').value = '';
+      document.getElementById('ingUnit').value = '';
+      renderDraftIngredients();
+    });
+
+    document.getElementById('btnSaveRecipe').addEventListener('click', () => {
+      const name = document.getElementById('recipeName').value.trim();
+      if (!name) {
+        showToast('Please enter a recipe name');
+        return;
+      }
+      const people = Math.max(1, Number(document.getElementById('recipePeople').value) || 1);
+      const portionsPerPerson = Math.max(1, Number(document.getElementById('recipePortionsPerPerson').value) || 1);
+
+      if (state.editingRecipeId) {
+        const idx = state.recipes.findIndex(r => r.id === state.editingRecipeId);
+        if (idx >= 0) {
+          state.recipes[idx] = { id: state.editingRecipeId, name, people, portionsPerPerson, ingredients: [...state.draftIngredients] };
+        }
+        showToast('Recipe updated!');
+      } else {
+        state.recipes.unshift({ id: 'r_' + Date.now(), name, people, portionsPerPerson, ingredients: [...state.draftIngredients] });
+        showToast('Recipe saved!');
+      }
+      safeSave();
+      resetCreateForm();
+      switchTab('recipes');
+    });
+
+    document.getElementById('btnClearPlan').addEventListener('click', () => {
+      state.plan = [];
+      state.checkedKeys = {};
+      safeSave();
+      renderGroceryView();
+    });
+    document.getElementById('chkShowPantryItems').addEventListener('change', renderGroceryView);
+    document.getElementById('btnCopyGroceryList').addEventListener('click', copyGroceryListText);
+
+    document.getElementById('btnAddPantry').addEventListener('click', () => {
+      const name = document.getElementById('pantryName').value.trim();
+      if (!name) return;
+      state.pantry.unshift({
+        id: 'p_' + Date.now(),
+        name,
+        qty: document.getElementById('pantryQty').value,
+        unit: document.getElementById('pantryUnit').value.trim(),
+        note: document.getElementById('pantryNote').value.trim(),
+        inStock: true
+      });
+      document.getElementById('pantryName').value = '';
+      document.getElementById('pantryQty').value = '';
+      document.getElementById('pantryUnit').value = '';
+      document.getElementById('pantryNote').value = '';
+      safeSave();
+      renderPantryView();
+      updateBadges();
+      showToast(`Added "${name}" to Pantry`);
+    });
+    document.getElementById('searchPantry').addEventListener('input', renderPantryView);
+
+    document.getElementById('btnQuickAddFromGrocery').addEventListener('click', () => {
+      const needed = aggregateGroceryItems().filter(i => !i.inPantry);
+      let added = 0;
+      needed.forEach(i => {
+        if (!state.pantry.some(p => normalizeName(p.name) === normalizeName(i.name))) {
+          state.pantry.unshift({ id: 'p_' + Date.now() + '_' + added, name: i.name, qty: i.qty, unit: i.unit, note: 'From list', inStock: true });
+          added++;
+        }
+      });
+      safeSave();
+      renderPantryView();
+      updateBadges();
+      showToast(added ? `Pulled ${added} item(s) into Pantry` : 'All needed items already in Pantry');
+    });
+
+    document.getElementById('btnExportBackup').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify({
+        recipes: state.recipes,
+        stores: state.stores,
+        plan: state.plan,
+        pantry: state.pantry,
+        checkedKeys: state.checkedKeys
+      }, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'pantry-and-cart-backup.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById('inputImportBackup').addEventListener('change', e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          state.recipes = Array.isArray(parsed.recipes) ? parsed.recipes : state.recipes;
+          state.stores = Array.isArray(parsed.stores) ? parsed.stores : state.stores;
+          state.plan = Array.isArray(parsed.plan) ? parsed.plan : state.plan;
+          state.pantry = Array.isArray(parsed.pantry) ? parsed.pantry : state.pantry;
+          state.checkedKeys = parsed.checkedKeys || state.checkedKeys;
+          safeSave();
+          populateStoreDropdowns();
+          renderRecipesList();
+          updateBadges();
+          showToast('Backup restored!');
+        } catch (err) {
+          showToast('Invalid JSON file');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    safeLoad();
+    populateStoreDropdowns();
+    renderRecipesList();
+    updateBadges();
+  </script>

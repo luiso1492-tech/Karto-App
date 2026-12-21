@@ -306,6 +306,26 @@
       'bunch', 'clove', 'slice', 'cup', 'pt', 'qt', 'gal', 'tsp', 'tbsp'
     ]);
 
+    const VEGGIE_KEYWORDS = [
+      'veggie', 'veggies', 'vegetable', 'vegetables', 'produce',
+      'bell pepper', 'bell peppers', 'pepper', 'peppers', 'jalapeno', 'serrano', 'poblano',
+      'onion', 'onions', 'scallion', 'scallions', 'green onion', 'shallot', 'shallots',
+      'garlic', 'ginger', 'cilantro', 'parsley', 'basil', 'mint', 'dill', 'chives',
+      'lettuce', 'romaine', 'spinach', 'kale', 'arugula', 'cabbage', 'bok choy',
+      'tomato', 'tomatoes', 'avocado', 'avocados', 'cucumber', 'zucchini', 'squash',
+      'carrot', 'carrots', 'celery', 'broccoli', 'cauliflower', 'potato', 'potatoes',
+      'sweet potato', 'corn', 'mushroom', 'mushrooms', 'asparagus', 'green bean', 'green beans',
+      'peas', 'radish', 'eggplant', 'leek', 'leeks', 'artichoke', 'fennel'
+    ];
+
+    function isVeggieItem(name, note = '') {
+      const text = `${name || ''} ${note || ''}`.toLowerCase();
+      return VEGGIE_KEYWORDS.some(term => {
+        const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        return new RegExp(`(^|[^a-z])${escaped}(s|es)?([^a-z]|$)`, 'i').test(text);
+      });
+    }
+
     function normalizeUnit(rawUnit) {
       const cleaned = String(rawUnit || '').trim().toLowerCase();
       if (!cleaned) return '';
@@ -723,13 +743,15 @@
           const store = ing.store || state.stores[0];
           const key = `${store}__${normName}__${normUnit}`;
           if (!map.has(key)) {
+            const pantryMatch = state.pantry.find(p => p.inStock && normalizeName(p.name) === normName);
             map.set(key, {
               key,
               name: ing.name,
               qty: 0,
               unit: normUnit,
               store,
-              inPantry: isInPantry(ing.name)
+              inPantry: !!pantryMatch,
+              isVeggie: isVeggieItem(ing.name, pantryMatch ? pantryMatch.note : '')
             });
           }
           const item = map.get(key);
@@ -794,6 +816,13 @@
         byStore[item.store].push(item);
       });
 
+      Object.keys(byStore).forEach(store => {
+        byStore[store].sort((a, b) => {
+          if (a.isVeggie !== b.isVeggie) return a.isVeggie ? -1 : 1;
+          return a.name.localeCompare(b.name);
+        });
+      });
+
       const container = document.getElementById('groceryByStore');
       container.innerHTML = '';
       const storeNames = Object.keys(byStore).sort();
@@ -813,14 +842,18 @@
           const listDiv = card.querySelector('.divide-y');
           byStore[store].forEach(item => {
             const checked = !!state.checkedKeys[item.key];
+            const rowBg = item.inPantry
+              ? 'bg-emerald-50/60'
+              : (item.isVeggie ? 'bg-green-50/80' : '');
             const row = document.createElement('div');
-            row.className = `flex items-center justify-between gap-2 px-4 py-2.5 text-sm ${item.inPantry ? 'bg-emerald-50/60' : ''}`;
+            row.className = `flex items-center justify-between gap-2 px-4 py-2.5 text-sm ${rowBg}`;
             row.innerHTML = `
               <label class="flex items-center gap-2.5 flex-1 cursor-pointer min-w-0">
                 <input type="checkbox" ${checked || item.inPantry ? 'checked' : ''} ${item.inPantry ? 'disabled' : ''} class="rounded text-green-600" />
-                <div class="min-w-0">
-                  <span class="${checked || item.inPantry ? 'line-through text-gray-400' : 'text-gray-900 font-medium'}">${escapeHtml(item.name)}</span>
-                  ${item.inPantry ? '<span class="ml-2 inline-block text-[11px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold">In Pantry — No need to buy</span>' : ''}
+                <div class="min-w-0 flex flex-wrap items-center gap-1.5">
+                  <span class="${checked || item.inPantry ? 'line-through text-gray-400' : (item.isVeggie ? 'text-green-950 font-semibold' : 'text-gray-900 font-medium')}">${escapeHtml(item.name)}</span>
+                  ${item.isVeggie ? '<span class="inline-block text-[11px] px-2 py-0.5 rounded-full bg-green-100 text-green-800 border border-green-200 font-semibold">Veggie</span>' : ''}
+                  ${item.inPantry ? '<span class="inline-block text-[11px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold">In Pantry — No need to buy</span>' : ''}
                 </div>
               </label>
               <div class="flex items-center gap-2">
@@ -871,9 +904,15 @@
       const lines = [];
       Object.keys(byStore).sort().forEach(store => {
         lines.push(`=== ${store} ===`);
-        byStore[store].forEach(i => {
-          lines.push(`- ${i.name}: ${formatQty(i.qty)} ${formatUnitText(i.qty, i.unit)}`.trim());
-        });
+        byStore[store]
+          .slice()
+          .sort((a, b) => {
+            if (a.isVeggie !== b.isVeggie) return a.isVeggie ? -1 : 1;
+            return a.name.localeCompare(b.name);
+          })
+          .forEach(i => {
+            lines.push(`- ${i.isVeggie ? '[Veggie] ' : ''}${i.name}: ${formatQty(i.qty)} ${formatUnitText(i.qty, i.unit)}`.trim());
+          });
         lines.push('');
       });
       navigator.clipboard.writeText(lines.join('\n')).then(() => showToast('Grocery list copied!'));

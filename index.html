@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Pantry & Cart — Recipe & Smart Grocery List</title>
+  <title>Karto — Recipe & Smart Grocery List</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
@@ -23,7 +23,7 @@
     <div class="max-w-4xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
       <div class="flex items-center gap-2">
         <span id="appIcon" class="text-2xl">🛒</span>
-        <h1 id="appTitle" class="text-xl font-bold text-gray-900 tracking-tight">Pantry & Cart</h1>
+        <h1 id="appTitle" class="text-xl font-bold text-gray-900 tracking-tight">Karto</h1>
       </div>
       <div class="flex items-center gap-2 text-xs">
         <div class="inline-flex rounded-lg bg-gray-100 p-0.5 border border-gray-200">
@@ -166,7 +166,7 @@
 
             <div class="grid gap-2 sm:grid-cols-12">
               <div class="sm:col-span-4 relative">
-                <input id="ingName" type="text" autocomplete="off" placeholder="EN or ES (e.g., Cilantro / Cebolla)" class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm" />
+                <input id="ingName" type="text" autocomplete="off" placeholder="EN or ES (e.g., Eggs / Huevos)" class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm" />
                 <div id="ingPredictMenu" class="hidden absolute left-0 right-0 top-full mt-1 z-20 bg-white border border-gray-200 rounded-xl shadow-lg overflow-hidden"></div>
               </div>
               <input id="ingQty" type="number" step="0.5" min="0.5" placeholder="Qty (e.g., 1.5)" class="sm:col-span-2 px-3 py-2 rounded-lg border border-gray-300 text-sm" />
@@ -340,7 +340,7 @@
   </main>
 
   <script>
-    const STORAGE_KEY = 'pantry_cart_app_v3';
+    const STORAGE_KEY = 'karto_app_v1';
     const DEFAULT_STORES = [
       'Whole Foods',
       'Sprouts',
@@ -361,7 +361,7 @@
 
     const I18N = {
       en: {
-        appTitle: 'Pantry & Cart',
+        appTitle: 'Karto',
         importJson: 'Import JSON',
         modeFood: 'Food',
         modeHome: 'Home',
@@ -385,7 +385,7 @@
         autoScale: 'Auto-scale ingredients when changing people/portions',
         ingredients: 'Ingredients',
         quickQty: 'Quick qty:',
-        ingPlaceholder: 'EN or ES (e.g., Cilantro / Cebolla)',
+        ingPlaceholder: 'EN or ES (e.g., Eggs / Huevos)',
         addStore: 'Add Store',
         newStorePlaceholder: 'Add custom store...',
         saveRecipe: 'Save Recipe',
@@ -430,7 +430,7 @@
         del: 'Del'
       },
       es: {
-        appTitle: 'Despensa y Carrito',
+        appTitle: 'Karto',
         importJson: 'Importar JSON',
         modeFood: 'Comida',
         modeHome: 'Hogar',
@@ -454,7 +454,7 @@
         autoScale: 'Escalar ingredientes al cambiar personas/porciones',
         ingredients: 'Ingredientes',
         quickQty: 'Cant. rápida:',
-        ingPlaceholder: 'EN o ES (ej. Cilantro / Cebolla)',
+        ingPlaceholder: 'EN o ES (ej. Huevos / Eggs)',
         addStore: 'Agregar Tienda',
         newStorePlaceholder: 'Agregar tienda...',
         saveRecipe: 'Guardar Receta',
@@ -500,24 +500,52 @@
       }
     };
 
-    const COMMON_ITEMS = [
-      'Chicken Breast', 'Pechuga de Pollo', 'Ground Beef', 'Carne Molida',
-      'Bell Peppers', 'Pimientos', 'Red Onion', 'Cebolla Morada', 'Yellow Onion',
-      'Cebolla Blanca', 'Green Onions', 'Cebollín', 'Garlic', 'Ajo', 'Cilantro',
-      'Avocado', 'Aguacate', 'Tomatoes', 'Jitomates', 'Tomates', 'Spinach', 'Espinacas',
-      'Lettuce', 'Lechuga', 'Broccoli', 'Brócoli', 'Carrots', 'Zanahorias',
-      'Potatoes', 'Papas', 'Jasmine Rice', 'Arroz', 'Olive Oil', 'Aceite de Oliva',
-      'Sourdough Bread', 'Pan', 'Eggs', 'Huevos', 'Butter', 'Mantequilla',
-      'Milk', 'Leche', 'Cheese', 'Queso', 'Black Beans', 'Frijoles Negros',
-      'Lime', 'Limón', 'Jalapeño', 'Chile Serrano', 'Nopales', 'Calabacita'
+    const BILINGUAL_FOOD_PAIRS = [
+      ['Eggs', 'Huevos'],
+      ['White Onion', 'Cebolla Blanca'],
+      ['Red Onion', 'Cebolla Morada'],
+      ['Yellow Onion', 'Cebolla Amarilla'],
+      ['Green Onions', 'Cebollín'],
+      ['Chicken Breast', 'Pechuga de Pollo'],
+      ['Ground Beef', 'Carne Molida'],
+      ['Bell Peppers', 'Pimientos'],
+      ['Garlic', 'Ajo'],
+      ['Cilantro', 'Cilantro'],
+      ['Avocado', 'Aguacate'],
+      ['Tomatoes', 'Jitomates'],
+      ['Spinach', 'Espinacas'],
+      ['Lettuce', 'Lechuga'],
+      ['Broccoli', 'Brócoli'],
+      ['Carrots', 'Zanahorias'],
+      ['Potatoes', 'Papas'],
+      ['Jasmine Rice', 'Arroz Jazmín'],
+      ['Olive Oil', 'Aceite de Oliva'],
+      ['Sourdough Bread', 'Pan de Masa Madre'],
+      ['Butter', 'Mantequilla'],
+      ['Milk', 'Leche'],
+      ['Cheese', 'Queso'],
+      ['Black Beans', 'Frijoles Negros'],
+      ['Lime', 'Limón'],
+      ['Jalapeño', 'Chile Jalapeño'],
+      ['Serrano Pepper', 'Chile Serrano'],
+      ['Nopales', 'Nopales'],
+      ['Zucchini', 'Calabacita']
     ];
 
-    const COMMON_HOME_ITEMS = [
-      'Paper Towels', 'Toallas de Papel', 'Toilet Paper', 'Papel Higiénico',
-      'Dish Soap', 'Jabón para Trastes', 'Laundry Detergent', 'Detergente',
-      'Trash Bags', 'Bolsas de Basura', 'Disinfectant Spray', 'Cloro',
-      'Glass Cleaner', 'Limpia Vidrios', 'Hand Soap', 'Jabón de Manos',
-      'Sponges', 'Esponjas', 'Tissues', 'Pañuelos', 'All-Purpose Cleaner', 'Multiusos'
+    const BILINGUAL_HOME_PAIRS = [
+      ['Paper Towels', 'Toallas de Papel'],
+      ['Toilet Paper', 'Papel Higiénico'],
+      ['Dish Soap', 'Jabón para Trastes'],
+      ['Laundry Detergent', 'Detergente para Ropa'],
+      ['Trash Bags', 'Bolsas de Basura'],
+      ['Disinfectant Spray', 'Desinfectante en Aerosol'],
+      ['Bleach', 'Cloro'],
+      ['Glass Cleaner', 'Limpia Vidrios'],
+      ['Hand Soap', 'Jabón de Manos'],
+      ['Sponges', 'Esponjas'],
+      ['Tissues', 'Pañuelos Desechables'],
+      ['Dryer Sheets', 'Toallas Secadora'],
+      ['All-Purpose Cleaner', 'Limpiador Multiusos']
     ];
 
     const UNIT_GROUPS = [
@@ -618,16 +646,21 @@
       return (I18N[state.lang] && I18N[state.lang][key]) || I18N.en[key] || key;
     }
 
+    function stripDiacritics(str) {
+      return String(str || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    }
+
     function isVeggieItem(name, note = '') {
-      const text = `${name || ''} ${note || ''}`.toLowerCase();
+      const text = stripDiacritics(`${name || ''} ${note || ''}`).toLowerCase();
       return VEGGIE_KEYWORDS.some(term => {
-        const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        return new RegExp(`(^|[^a-zà-ÿ])${escaped}(s|es)?([^a-zà-ÿ]|$)`, 'i').test(text);
+        const cleanTerm = stripDiacritics(term).toLowerCase();
+        const escaped = cleanTerm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        return new RegExp(`(^|[^a-z])${escaped}(s|es)?([^a-z]|$)`, 'i').test(text);
       });
     }
 
     function normalizeUnit(rawUnit) {
-      const cleaned = String(rawUnit || '').trim().toLowerCase();
+      const cleaned = stripDiacritics(String(rawUnit || '')).trim().toLowerCase();
       if (!cleaned) return '';
       return UNIT_ALIASES[cleaned] || cleaned;
     }
@@ -694,10 +727,10 @@
       };
     }
 
-    // ---- PREDICTION & "DID YOU MEAN?" HELPERS ----
+    // ---- PREDICTION & BILINGUAL "DID YOU MEAN?" HELPERS ----
     function levenshteinDistance(a, b) {
-      const s = String(a || '').toLowerCase();
-      const t = String(b || '').toLowerCase();
+      const s = stripDiacritics(String(a || '')).toLowerCase();
+      const t = stripDiacritics(String(b || '')).toLowerCase();
       const dp = Array.from({ length: s.length + 1 }, () => new Array(t.length + 1).fill(0));
       for (let i = 0; i <= s.length; i++) dp[i][0] = i;
       for (let j = 0; j <= t.length; j++) dp[0][j] = j;
@@ -710,27 +743,46 @@
       return dp[s.length][t.length];
     }
 
+    function getCounterpartName(name, scope = 'food') {
+      const target = normalizeName(name);
+      const pairs = scope === 'home' ? BILINGUAL_HOME_PAIRS : BILINGUAL_FOOD_PAIRS;
+      for (const [en, es] of pairs) {
+        if (normalizeName(en) === target) return es;
+        if (normalizeName(es) === target) return en;
+      }
+      return '';
+    }
+
     function getKnownItemNames(scope = 'food') {
       const seen = new Map();
-      const addName = (name, source) => {
+      const addName = (name, source, counterpart = '') => {
         const clean = String(name || '').trim();
         if (!clean) return;
         const key = normalizeName(clean);
+        const alt = counterpart || getCounterpartName(clean, scope);
         if (!seen.has(key)) {
-          seen.set(key, { name: clean, source });
+          seen.set(key, { name: clean, source, counterpart: alt });
+        } else if (alt && !seen.get(key).counterpart) {
+          seen.get(key).counterpart = alt;
         }
       };
       if (scope === 'home') {
         state.closet.forEach(c => addName(c.name, t('tabCloset').replace(/^\d+\.\s*/, '')));
         state.homeList.forEach(h => addName(h.name, t('tabHomeList').replace(/^\d+\.\s*/, '')));
-        COMMON_HOME_ITEMS.forEach(c => addName(c, 'EN/ES'));
+        BILINGUAL_HOME_PAIRS.forEach(([en, es]) => {
+          addName(en, 'EN', es);
+          addName(es, 'ES', en);
+        });
       } else {
         state.pantry.forEach(p => addName(p.name, t('tabPantry').replace(/^\d+\.\s*/, '')));
         state.draftIngredients.forEach(i => addName(i.name, t('tabRecipes').replace(/^\d+\.\s*/, '')));
         state.recipes.forEach(r => {
           (r.ingredients || []).forEach(i => addName(i.name, t('tabRecipes').replace(/^\d+\.\s*/, '')));
         });
-        COMMON_ITEMS.forEach(c => addName(c, 'EN/ES'));
+        BILINGUAL_FOOD_PAIRS.forEach(([en, es]) => {
+          addName(en, 'EN', es);
+          addName(es, 'ES', en);
+        });
       }
       return Array.from(seen.values());
     }
@@ -739,32 +791,33 @@
       const clean = String(query || '').trim();
       if (!clean) return { suggestions: [], didYouMean: null };
 
-      const qLower = clean.toLowerCase();
       const qNorm = normalizeName(clean);
       const pool = getKnownItemNames(scope);
 
       const scored = pool.map(entry => {
-        const eLower = entry.name.toLowerCase();
         const eNorm = normalizeName(entry.name);
+        const cNorm = normalizeName(entry.counterpart);
         const dist = levenshteinDistance(qNorm, eNorm);
+        const cDist = cNorm ? levenshteinDistance(qNorm, cNorm) : 99;
         let score = 0;
-        if (eLower === qLower) score = 100;
-        else if (eNorm === qNorm) score = 95;
-        else if (eLower.startsWith(qLower)) score = 80;
-        else if (eLower.includes(qLower)) score = 65;
-        else if (dist <= 2 && Math.max(qNorm.length, eNorm.length) >= 4) score = 55 - dist * 10;
-        return { ...entry, score, dist };
+        if (eNorm === qNorm) score = 100;
+        else if (eNorm.startsWith(qNorm)) score = 85;
+        else if (eNorm.includes(qNorm)) score = 72;
+        else if (cNorm && (cNorm.startsWith(qNorm) || cNorm.includes(qNorm))) score = 70;
+        else if (dist <= 2 && Math.max(qNorm.length, eNorm.length) >= 3) score = 58 - dist * 10;
+        else if (cDist <= 2 && Math.max(qNorm.length, cNorm.length) >= 3) score = 54 - cDist * 10;
+        return { ...entry, score, dist, cDist };
       }).filter(x => x.score > 0);
 
       scored.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
 
-      const exactMatch = scored.some(x => x.name.toLowerCase() === qLower);
+      const exactMatch = scored.some(x => normalizeName(x.name) === qNorm);
       const bestTypoMatch = !exactMatch && scored.length
-        ? scored.find(x => x.name.toLowerCase() !== qLower && (x.score >= 55 || x.dist <= 2))
+        ? scored.find(x => normalizeName(x.name) !== qNorm && (x.score >= 54 || x.dist <= 2 || x.cDist <= 2))
         : null;
 
       return {
-        suggestions: scored.slice(0, 5),
+        suggestions: scored.slice(0, 6),
         didYouMean: bestTypoMatch ? bestTypoMatch.name : null
       };
     }
@@ -810,7 +863,10 @@
 
         menuEl.innerHTML = suggestions.map(s => `
           <button type="button" data-pick="${escapeHtml(s.name)}" class="w-full px-3 py-2 text-left text-sm hover:bg-gray-50 flex items-center justify-between gap-2 border-b border-gray-100 last:border-b-0">
-            <span class="font-medium text-gray-900">${escapeHtml(s.name)}</span>
+            <span class="font-medium text-gray-900">
+              ${escapeHtml(s.name)}
+              ${s.counterpart && normalizeName(s.counterpart) !== normalizeName(s.name) ? `<span class="text-xs text-gray-400 font-normal ml-1">· ${escapeHtml(s.counterpart)}</span>` : ''}
+            </span>
             <span class="text-[11px] px-2 py-0.5 rounded-full bg-gray-100 text-gray-600">${escapeHtml(s.source)}</span>
           </button>
         `).join('');
@@ -906,7 +962,7 @@
 
     function safeLoad() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('pantry_cart_app_v2');
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('pantry_cart_app_v3') || localStorage.getItem('pantry_cart_app_v2');
         if (raw) {
           const parsed = JSON.parse(raw);
           state.lang = parsed.lang === 'es' ? 'es' : 'en';
@@ -1041,7 +1097,7 @@
     }
 
     function normalizeName(name) {
-      return String(name || '').trim().toLowerCase().replace(/s$/, '');
+      return stripDiacritics(String(name || '')).trim().toLowerCase().replace(/s$/, '');
     }
 
     function formatQty(val) {
@@ -1989,7 +2045,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'pantry-and-cart-backup.json';
+      a.download = 'karto-backup.json';
       a.click();
       URL.revokeObjectURL(url);
     });

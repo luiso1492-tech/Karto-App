@@ -51,6 +51,26 @@
     <!-- Toast -->
     <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-gray-900 text-white text-sm px-4 py-2.5 rounded-xl shadow-lg"></div>
 
+    <!-- Delete Confirmation Modal -->
+    <div id="deleteModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 p-4">
+      <div class="bg-white rounded-2xl border border-gray-200 max-w-sm w-full p-5 shadow-xl space-y-4">
+        <div class="space-y-1">
+          <h3 class="text-base font-bold text-gray-900">Delete recipe?</h3>
+          <p id="deleteModalMessage" class="text-sm text-gray-600">
+            This will remove the recipe and any matching items from your Grocery List.
+          </p>
+        </div>
+        <div class="flex justify-end gap-2 pt-1">
+          <button id="btnCancelDelete" type="button" class="px-4 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-800 text-sm font-semibold transition">
+            Cancel
+          </button>
+          <button id="btnConfirmDelete" type="button" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-semibold transition">
+            Delete Recipe
+          </button>
+        </div>
+      </div>
+    </div>
+
     <!-- TAB 1: MY RECIPES -->
     <section id="view-recipes" class="space-y-4">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -98,14 +118,25 @@
 
         <!-- Add Ingredient Row -->
         <div class="border-t border-gray-100 pt-4 space-y-3">
-          <h3 class="text-sm font-bold text-gray-800">Ingredients</h3>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-bold text-gray-800">Ingredients</h3>
+            <div class="flex items-center gap-1.5 text-xs">
+              <span class="text-gray-500">Quick qty:</span>
+              <button id="btnHalfQty" type="button" class="px-2 py-0.5 rounded bg-gray-100 hover:bg-gray-200 font-semibold text-gray-700">½ (0.5)</button>
+              <button id="btnMinusHalfQty" type="button" class="px-2 py-0.5 rounded bg-gray-100 hover:bg-gray-200 font-semibold text-gray-700">-0.5</button>
+              <button id="btnPlusHalfQty" type="button" class="px-2 py-0.5 rounded bg-gray-100 hover:bg-gray-200 font-semibold text-gray-700">+0.5</button>
+            </div>
+          </div>
+
           <div class="grid gap-2 sm:grid-cols-12">
             <input id="ingName" type="text" placeholder="Ingredient (e.g., Chicken Breast)" class="sm:col-span-4 px-3 py-2 rounded-lg border border-gray-300 text-sm" />
-            <input id="ingQty" type="number" step="any" min="0" placeholder="Qty" class="sm:col-span-2 px-3 py-2 rounded-lg border border-gray-300 text-sm" />
-            <input id="ingUnit" type="text" placeholder="Unit (lb, cups)" class="sm:col-span-2 px-3 py-2 rounded-lg border border-gray-300 text-sm" />
+            <input id="ingQty" type="number" step="0.5" min="0.5" placeholder="Qty (e.g., 1.5)" class="sm:col-span-2 px-3 py-2 rounded-lg border border-gray-300 text-sm" />
+            <select id="ingUnit" class="sm:col-span-2 px-2.5 py-2 rounded-lg border border-gray-300 text-sm bg-white"></select>
             <select id="ingStore" class="sm:col-span-3 px-3 py-2 rounded-lg border border-gray-300 text-sm bg-white"></select>
             <button id="btnAddIngredient" type="button" class="sm:col-span-1 px-3 py-2 rounded-lg bg-gray-900 hover:bg-gray-800 text-white text-sm font-semibold">+</button>
           </div>
+          <input id="ingUnitCustom" type="text" placeholder="Custom unit (e.g., tray, stick, pouch)" class="hidden w-full sm:w-64 px-3 py-1.5 rounded-lg border border-gray-300 text-sm" />
+
           <!-- Custom Store Quick Add -->
           <div class="flex items-center gap-2 text-xs">
             <input id="newStoreInput" type="text" placeholder="Add custom store..." class="px-2.5 py-1 rounded-lg border border-gray-300 w-48" />
@@ -169,12 +200,13 @@
         </div>
 
         <div class="grid gap-2 sm:grid-cols-12">
-          <input id="pantryName" type="text" placeholder="Item name (e.g., Olive Oil)" class="sm:col-span-5 px-3 py-2 rounded-lg border border-gray-300 text-sm" />
-          <input id="pantryQty" type="number" step="any" min="0" placeholder="Qty (opt)" class="sm:col-span-2 px-3 py-2 rounded-lg border border-gray-300 text-sm" />
-          <input id="pantryUnit" type="text" placeholder="Unit (opt)" class="sm:col-span-2 px-3 py-2 rounded-lg border border-gray-300 text-sm" />
-          <input id="pantryNote" type="text" placeholder="Note/Category" class="sm:col-span-2 px-3 py-2 rounded-lg border border-gray-300 text-sm" />
+          <input id="pantryName" type="text" placeholder="Item name (e.g., Olive Oil)" class="sm:col-span-4 px-3 py-2 rounded-lg border border-gray-300 text-sm" />
+          <input id="pantryQty" type="number" step="0.5" min="0.5" placeholder="Qty (opt)" class="sm:col-span-2 px-3 py-2 rounded-lg border border-gray-300 text-sm" />
+          <select id="pantryUnit" class="sm:col-span-2 px-2.5 py-2 rounded-lg border border-gray-300 text-sm bg-white"></select>
+          <input id="pantryNote" type="text" placeholder="Note/Category" class="sm:col-span-3 px-3 py-2 rounded-lg border border-gray-300 text-sm" />
           <button id="btnAddPantry" type="button" class="sm:col-span-1 px-3 py-2 rounded-lg bg-green-600 hover:bg-green-700 text-white text-sm font-semibold">+</button>
         </div>
+        <input id="pantryUnitCustom" type="text" placeholder="Custom unit (e.g., tray, stick, pouch)" class="hidden w-full sm:w-64 px-3 py-1.5 rounded-lg border border-gray-300 text-sm" />
 
         <input id="searchPantry" type="text" placeholder="Search pantry..." class="w-full px-3.5 py-2 rounded-xl border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-green-500" />
 
@@ -195,6 +227,153 @@
       "Trader Joe's"
     ];
 
+    const UNIT_GROUPS = [
+      {
+        label: 'Weight',
+        options: [
+          { value: 'lb', label: 'Pounds (lb)' },
+          { value: 'kg', label: 'Kilos (kg)' },
+          { value: 'oz', label: 'Ounces (oz)' },
+          { value: 'g', label: 'Grams (g)' }
+        ]
+      },
+      {
+        label: 'Volume',
+        options: [
+          { value: 'cup', label: 'Cups (cup)' },
+          { value: 'tbsp', label: 'Tablespoons (tbsp)' },
+          { value: 'tsp', label: 'Teaspoons (tsp)' },
+          { value: 'fl oz', label: 'Fluid oz (fl oz)' },
+          { value: 'ml', label: 'Milliliters (mL)' },
+          { value: 'L', label: 'Liters (L)' }
+        ]
+      },
+      {
+        label: 'Grocery Packaging & Counts',
+        options: [
+          { value: 'pcs', label: 'Pieces (pcs)' },
+          { value: 'packet', label: 'Packets' },
+          { value: 'can', label: 'Cans' },
+          { value: 'pack', label: 'Packs' },
+          { value: 'jar', label: 'Jars' },
+          { value: 'bottle', label: 'Bottles' },
+          { value: 'box', label: 'Boxes' },
+          { value: 'bag', label: 'Bags' },
+          { value: 'bunch', label: 'Bunches' },
+          { value: 'clove', label: 'Cloves' },
+          { value: 'slice', label: 'Slices' }
+        ]
+      },
+      {
+        label: 'Other',
+        options: [{ value: 'custom', label: 'Custom...' }]
+      }
+    ];
+
+    const UNIT_ALIASES = {
+      oz: 'oz', ounce: 'oz', ounces: 'oz',
+      lb: 'lb', lbs: 'lb', pound: 'lb', pounds: 'lb',
+      g: 'g', gram: 'g', grams: 'g',
+      kg: 'kg', kilo: 'kg', kilos: 'kg', kilogram: 'kg', kilograms: 'kg',
+      tsp: 'tsp', teaspoon: 'tsp', teaspoons: 'tsp',
+      tbsp: 'tbsp', tablespoon: 'tbsp', tablespoons: 'tbsp',
+      'fl oz': 'fl oz', floz: 'fl oz', 'fl. oz': 'fl oz',
+      cup: 'cup', cups: 'cup',
+      pt: 'pt', pint: 'pt', pints: 'pt',
+      qt: 'qt', quart: 'qt', quarts: 'qt',
+      gal: 'gal', gallon: 'gal', gallons: 'gal',
+      ml: 'ml',
+      l: 'L', liter: 'L', liters: 'L', litre: 'L', litres: 'L',
+      pc: 'pcs', pcs: 'pcs', piece: 'pcs', pieces: 'pcs',
+      packet: 'packet', packets: 'packet',
+      pack: 'pack', packs: 'pack',
+      can: 'can', cans: 'can', tin: 'can', tins: 'can',
+      jar: 'jar', jars: 'jar',
+      bottle: 'bottle', bottles: 'bottle',
+      box: 'box', boxes: 'box',
+      bag: 'bag', bags: 'bag',
+      bunch: 'bunch', bunches: 'bunch',
+      clove: 'clove', cloves: 'clove',
+      slice: 'slice', slices: 'slice'
+    };
+
+    const KNOWN_UNITS = new Set(
+      UNIT_GROUPS.flatMap(group => group.options.map(opt => opt.value)).filter(v => v !== 'custom')
+    );
+
+    const PLURAL_UNITS = new Set([
+      'packet', 'pack', 'can', 'jar', 'bottle', 'box', 'bag',
+      'bunch', 'clove', 'slice', 'cup', 'pt', 'qt', 'gal', 'tsp', 'tbsp'
+    ]);
+
+    function normalizeUnit(rawUnit) {
+      const cleaned = String(rawUnit || '').trim().toLowerCase();
+      if (!cleaned) return '';
+      return UNIT_ALIASES[cleaned] || cleaned;
+    }
+
+    function formatUnitText(qty, unit) {
+      const u = normalizeUnit(unit);
+      if (!u) return '';
+      const n = Number(qty);
+      if (!isNaN(n) && n !== 1 && PLURAL_UNITS.has(u)) {
+        return u.endsWith('s') ? u : `${u}s`;
+      }
+      return u;
+    }
+
+    function snapToHalfUnit(val) {
+      const num = Number(val);
+      if (isNaN(num) || num <= 0) return 0.5;
+      return Math.max(0.5, Math.round(num * 2) / 2);
+    }
+
+    function populateUnitSelect(selectEl, defaultValue = 'lb') {
+      if (!selectEl) return;
+      selectEl.innerHTML = UNIT_GROUPS.map(group => `
+        <optgroup label="${group.label}">
+          ${group.options.map(opt => `<option value="${opt.value}">${opt.label}</option>`).join('')}
+        </optgroup>
+      `).join('');
+      selectEl.value = KNOWN_UNITS.has(defaultValue) ? defaultValue : 'custom';
+    }
+
+    function setupUnitPair(selectId, customId, defaultValue = 'lb') {
+      const selectEl = document.getElementById(selectId);
+      const customEl = document.getElementById(customId);
+      populateUnitSelect(selectEl, defaultValue);
+      const syncCustom = () => {
+        const isCustom = selectEl.value === 'custom';
+        customEl.classList.toggle('hidden', !isCustom);
+        if (isCustom) customEl.focus();
+      };
+      selectEl.addEventListener('change', syncCustom);
+      return {
+        getValue() {
+          if (selectEl.value === 'custom') {
+            return normalizeUnit(customEl.value || 'pcs');
+          }
+          return selectEl.value;
+        },
+        reset(val = defaultValue) {
+          const norm = normalizeUnit(val);
+          if (KNOWN_UNITS.has(norm)) {
+            selectEl.value = norm;
+            customEl.value = '';
+            customEl.classList.add('hidden');
+          } else if (norm) {
+            selectEl.value = 'custom';
+            customEl.value = norm;
+            customEl.classList.remove('hidden');
+          } else {
+            selectEl.value = defaultValue;
+            customEl.value = '';
+            customEl.classList.add('hidden');
+          }
+        }
+      };
+    }
+
     const SAMPLE_RECIPES = [
       {
         id: 'r1',
@@ -214,8 +393,8 @@
         people: 2,
         portionsPerPerson: 1,
         ingredients: [
-          { name: 'Sourdough Bread', qty: 4, unit: 'slices', store: 'Whole Foods' },
-          { name: 'Avocado', qty: 1, unit: 'pc', store: "Mariana's Supermarkets" },
+          { name: 'Sourdough Bread', qty: 4, unit: 'slice', store: 'Whole Foods' },
+          { name: 'Avocado', qty: 1, unit: 'pcs', store: "Mariana's Supermarkets" },
           { name: 'Eggs', qty: 4, unit: 'pcs', store: "Smith's" }
         ]
       }
@@ -224,13 +403,28 @@
     let state = {
       recipes: [],
       stores: [...DEFAULT_STORES],
-      plan: [], // { recipeId, people, portionsPerPerson }
-      pantry: [], // { id, name, qty, unit, note, inStock }
+      plan: [],
+      pantry: [],
       checkedKeys: {},
       editingRecipeId: null,
       draftIngredients: [],
       lastTotalPortions: 2
     };
+
+    let pendingDeleteRecipeId = null;
+    let ingUnitControl;
+    let pantryUnitControl;
+
+    function normalizeStoredUnits() {
+      state.recipes.forEach(r => {
+        if (Array.isArray(r.ingredients)) {
+          r.ingredients.forEach(i => { i.unit = normalizeUnit(i.unit); });
+        }
+      });
+      state.pantry.forEach(p => {
+        p.unit = normalizeUnit(p.unit);
+      });
+    }
 
     function safeLoad() {
       try {
@@ -244,6 +438,7 @@
             { id: 'p1', name: 'Olive Oil', qty: 1, unit: 'bottle', note: 'Staple', inStock: true }
           ];
           state.checkedKeys = parsed.checkedKeys || {};
+          normalizeStoredUnits();
         } else {
           state.recipes = SAMPLE_RECIPES;
           state.pantry = [
@@ -283,6 +478,11 @@
     function formatQty(val) {
       if (val === '' || val === null || val === undefined || isNaN(val)) return '';
       const num = Number(val);
+      const whole = Math.floor(num);
+      const frac = num - whole;
+      if (Math.abs(frac - 0.5) < 0.01) {
+        return whole > 0 ? `${whole}½` : '½';
+      }
       return Number.isInteger(num) ? String(num) : num.toFixed(2).replace(/\.?0+$/, '');
     }
 
@@ -328,6 +528,25 @@
       if (state.stores.includes(current)) sel.value = current;
     }
 
+    // ---- DELETE CONFIRMATION MODAL ----
+    function openDeleteModal(recipeId) {
+      const r = state.recipes.find(x => x.id === recipeId);
+      if (!r) return;
+      pendingDeleteRecipeId = recipeId;
+      document.getElementById('deleteModalMessage').textContent =
+        `Are you sure you want to delete "${r.name}"? This also removes it from your selected Grocery List.`;
+      const modal = document.getElementById('deleteModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeDeleteModal() {
+      pendingDeleteRecipeId = null;
+      const modal = document.getElementById('deleteModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
     // ---- TAB 1: RECIPES ----
     function renderRecipesList() {
       const query = document.getElementById('searchRecipes').value.trim().toLowerCase();
@@ -358,7 +577,7 @@
               ${recipe.ingredients.slice(0, 4).map(i =>
                 `<li class="flex justify-between gap-2">
                   <span>${escapeHtml(i.name)}</span>
-                  <span class="text-gray-500">${formatQty(i.qty)} ${escapeHtml(i.unit || '')}</span>
+                  <span class="text-gray-500">${formatQty(i.qty)} ${escapeHtml(formatUnitText(i.qty, i.unit))}</span>
                 </li>`
               ).join('')}
               ${recipe.ingredients.length > 4 ? `<li class="text-gray-400 italic">+${recipe.ingredients.length - 4} more...</li>` : ''}
@@ -374,7 +593,7 @@
         card.querySelector('[data-add]').addEventListener('click', () => addRecipeToPlan(recipe.id));
         card.querySelector('[data-edit]').addEventListener('click', () => startEditRecipe(recipe.id));
         card.querySelector('[data-dup]').addEventListener('click', () => duplicateRecipe(recipe.id));
-        card.querySelector('[data-del]').addEventListener('click', () => deleteRecipe(recipe.id));
+        card.querySelector('[data-del]').addEventListener('click', () => openDeleteModal(recipe.id));
         list.appendChild(card);
       });
     }
@@ -423,6 +642,8 @@
       document.getElementById('recipeName').value = '';
       document.getElementById('recipePeople').value = 2;
       document.getElementById('recipePortionsPerPerson').value = 1;
+      document.getElementById('ingQty').value = '';
+      ingUnitControl.reset('lb');
       state.lastTotalPortions = 2;
       document.getElementById('displayTotalPortions').textContent = '2';
       renderDraftIngredients();
@@ -452,7 +673,7 @@
         const factor = newTotal / state.lastTotalPortions;
         state.draftIngredients.forEach(ing => {
           if (ing.qty !== '' && !isNaN(ing.qty)) {
-            ing.qty = Number((Number(ing.qty) * factor).toFixed(3));
+            ing.qty = snapToHalfUnit(Number(ing.qty) * factor);
           }
         });
         renderDraftIngredients();
@@ -473,7 +694,7 @@
         row.innerHTML = `
           <div class="flex-1 min-w-0">
             <span class="font-medium text-gray-900">${escapeHtml(ing.name)}</span>
-            <span class="text-xs text-gray-500 ml-2">${formatQty(ing.qty)} ${escapeHtml(ing.unit || '')}</span>
+            <span class="text-xs text-gray-500 ml-2">${formatQty(ing.qty)} ${escapeHtml(formatUnitText(ing.qty, ing.unit))}</span>
           </div>
           <span class="text-xs px-2 py-0.5 rounded-full bg-gray-100 text-gray-600">${escapeHtml(ing.store)}</span>
           <button data-rm="${idx}" class="text-red-500 hover:text-red-700 text-xs font-bold px-2">×</button>
@@ -498,7 +719,7 @@
 
         recipe.ingredients.forEach(ing => {
           const normName = normalizeName(ing.name);
-          const normUnit = (ing.unit || '').trim().toLowerCase();
+          const normUnit = normalizeUnit(ing.unit);
           const store = ing.store || state.stores[0];
           const key = `${store}__${normName}__${normUnit}`;
           if (!map.has(key)) {
@@ -506,7 +727,7 @@
               key,
               name: ing.name,
               qty: 0,
-              unit: ing.unit || '',
+              unit: normUnit,
               store,
               inPantry: isInPantry(ing.name)
             });
@@ -603,7 +824,7 @@
                 </div>
               </label>
               <div class="flex items-center gap-2">
-                <span class="text-xs font-semibold ${checked || item.inPantry ? 'text-gray-400' : 'text-gray-700'}">${formatQty(item.qty)} ${escapeHtml(item.unit)}</span>
+                <span class="text-xs font-semibold ${checked || item.inPantry ? 'text-gray-400' : 'text-gray-700'}">${formatQty(item.qty)} ${escapeHtml(formatUnitText(item.qty, item.unit))}</span>
                 ${!item.inPantry ? `<button data-have="${escapeHtml(item.name)}" class="text-[11px] px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-semibold">Have it</button>` : ''}
               </div>
             `;
@@ -619,7 +840,7 @@
                   id: 'p_' + Date.now(),
                   name: item.name,
                   qty: item.qty || '',
-                  unit: item.unit || '',
+                  unit: normalizeUnit(item.unit),
                   note: 'Added from list',
                   inStock: true
                 });
@@ -651,7 +872,7 @@
       Object.keys(byStore).sort().forEach(store => {
         lines.push(`=== ${store} ===`);
         byStore[store].forEach(i => {
-          lines.push(`- ${i.name}: ${formatQty(i.qty)} ${i.unit}`.trim());
+          lines.push(`- ${i.name}: ${formatQty(i.qty)} ${formatUnitText(i.qty, i.unit)}`.trim());
         });
         lines.push('');
       });
@@ -677,7 +898,7 @@
         row.innerHTML = `
           <div class="min-w-0 flex-1">
             <span class="font-semibold ${item.inStock ? 'text-gray-900' : 'text-gray-400 line-through'}">${escapeHtml(item.name)}</span>
-            <span class="text-xs text-gray-500 ml-2">${formatQty(item.qty)} ${escapeHtml(item.unit || '')}</span>
+            <span class="text-xs text-gray-500 ml-2">${formatQty(item.qty)} ${escapeHtml(formatUnitText(item.qty, item.unit))}</span>
             ${item.note ? `<span class="ml-2 text-[11px] px-2 py-0.5 rounded-full bg-gray-100 text-gray-600">${escapeHtml(item.note)}</span>` : ''}
           </div>
           <div class="flex items-center gap-2">
@@ -710,6 +931,20 @@
     }
 
     // ---- INIT EVENTS ----
+    ingUnitControl = setupUnitPair('ingUnit', 'ingUnitCustom', 'lb');
+    pantryUnitControl = setupUnitPair('pantryUnit', 'pantryUnitCustom', 'pcs');
+
+    document.getElementById('btnCancelDelete').addEventListener('click', closeDeleteModal);
+    document.getElementById('btnConfirmDelete').addEventListener('click', () => {
+      if (!pendingDeleteRecipeId) return;
+      const id = pendingDeleteRecipeId;
+      closeDeleteModal();
+      deleteRecipe(id);
+    });
+    document.getElementById('deleteModal').addEventListener('click', e => {
+      if (e.target.id === 'deleteModal') closeDeleteModal();
+    });
+
     document.querySelectorAll('.nav-tab').forEach(btn => {
       btn.addEventListener('click', () => switchTab(btn.dataset.tab));
     });
@@ -719,6 +954,18 @@
     document.getElementById('searchRecipes').addEventListener('input', renderRecipesList);
     document.getElementById('recipePeople').addEventListener('input', handlePortionChange);
     document.getElementById('recipePortionsPerPerson').addEventListener('input', handlePortionChange);
+
+    document.getElementById('btnHalfQty').addEventListener('click', () => {
+      document.getElementById('ingQty').value = '0.5';
+    });
+    document.getElementById('btnMinusHalfQty').addEventListener('click', () => {
+      const current = Number(document.getElementById('ingQty').value) || 1;
+      document.getElementById('ingQty').value = String(snapToHalfUnit(current - 0.5));
+    });
+    document.getElementById('btnPlusHalfQty').addEventListener('click', () => {
+      const current = Number(document.getElementById('ingQty').value) || 0;
+      document.getElementById('ingQty').value = String(snapToHalfUnit(current + 0.5));
+    });
 
     document.getElementById('btnAddStore').addEventListener('click', () => {
       const val = document.getElementById('newStoreInput').value.trim();
@@ -735,14 +982,15 @@
 
     document.getElementById('btnAddIngredient').addEventListener('click', () => {
       const name = document.getElementById('ingName').value.trim();
-      const qty = document.getElementById('ingQty').value;
-      const unit = document.getElementById('ingUnit').value.trim();
+      const rawQty = document.getElementById('ingQty').value;
+      const unit = ingUnitControl.getValue();
       const store = document.getElementById('ingStore').value;
       if (!name) return;
-      state.draftIngredients.push({ name, qty: qty === '' ? 1 : Number(qty), unit, store });
+      const qty = rawQty === '' ? 1 : snapToHalfUnit(rawQty);
+      state.draftIngredients.push({ name, qty, unit, store });
       document.getElementById('ingName').value = '';
       document.getElementById('ingQty').value = '';
-      document.getElementById('ingUnit').value = '';
+      ingUnitControl.reset('lb');
       renderDraftIngredients();
     });
 
@@ -782,17 +1030,18 @@
     document.getElementById('btnAddPantry').addEventListener('click', () => {
       const name = document.getElementById('pantryName').value.trim();
       if (!name) return;
+      const rawQty = document.getElementById('pantryQty').value;
       state.pantry.unshift({
         id: 'p_' + Date.now(),
         name,
-        qty: document.getElementById('pantryQty').value,
-        unit: document.getElementById('pantryUnit').value.trim(),
+        qty: rawQty === '' ? '' : snapToHalfUnit(rawQty),
+        unit: pantryUnitControl.getValue(),
         note: document.getElementById('pantryNote').value.trim(),
         inStock: true
       });
       document.getElementById('pantryName').value = '';
       document.getElementById('pantryQty').value = '';
-      document.getElementById('pantryUnit').value = '';
+      pantryUnitControl.reset('pcs');
       document.getElementById('pantryNote').value = '';
       safeSave();
       renderPantryView();
@@ -806,7 +1055,7 @@
       let added = 0;
       needed.forEach(i => {
         if (!state.pantry.some(p => normalizeName(p.name) === normalizeName(i.name))) {
-          state.pantry.unshift({ id: 'p_' + Date.now() + '_' + added, name: i.name, qty: i.qty, unit: i.unit, note: 'From list', inStock: true });
+          state.pantry.unshift({ id: 'p_' + Date.now() + '_' + added, name: i.name, qty: snapToHalfUnit(i.qty), unit: normalizeUnit(i.unit), note: 'From list', inStock: true });
           added++;
         }
       });
@@ -844,6 +1093,7 @@
           state.plan = Array.isArray(parsed.plan) ? parsed.plan : state.plan;
           state.pantry = Array.isArray(parsed.pantry) ? parsed.pantry : state.pantry;
           state.checkedKeys = parsed.checkedKeys || state.checkedKeys;
+          normalizeStoredUnits();
           safeSave();
           populateStoreDropdowns();
           renderRecipesList();
@@ -862,3 +1112,5 @@
     renderRecipesList();
     updateBadges();
   </script>
+</body>
+</html>

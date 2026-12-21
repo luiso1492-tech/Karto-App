@@ -22,8 +22,11 @@
   <header class="bg-white border-b border-gray-200 sticky top-0 z-30 shadow-sm">
     <div class="max-w-4xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
       <div class="flex items-center gap-2">
-        <span id="appIcon" class="text-2xl">🛒</span>
-        <h1 id="appTitle" class="text-xl font-bold text-gray-900 tracking-tight">Karto</h1>
+        <img
+          src="Gemini_Generated_Image_970a0abe7e0c8516%20(1).jpeg"
+          alt="Karto logo"
+          class="h-9 sm:h-10 w-auto object-contain select-none"
+        />
       </div>
       <div class="flex items-center gap-2 text-xs">
         <div class="inline-flex rounded-lg bg-gray-100 p-0.5 border border-gray-200">
@@ -1016,7 +1019,6 @@
         btn.className = `lang-btn px-2.5 py-1 rounded-md font-bold transition ${active ? 'bg-gray-900 text-white' : 'text-gray-700 hover:bg-gray-200'}`;
       });
 
-      document.getElementById('appTitle').textContent = t('appTitle');
       document.getElementById('labelImportJson').textContent = t('importJson');
       document.getElementById('modeFoodLabel').textContent = t('modeFood');
       document.getElementById('modeHomeLabel').textContent = t('modeHome');
@@ -1125,7 +1127,6 @@
       state.mode = mode === 'home' ? 'home' : 'food';
       const isHome = state.mode === 'home';
 
-      document.getElementById('appIcon').textContent = isHome ? '🏠' : '🛒';
       document.getElementById('modeFood').className = `mode-btn py-2 rounded-lg text-sm font-bold transition flex items-center justify-center gap-1.5 ${!isHome ? 'mode-food-active' : 'mode-inactive'}`;
       document.getElementById('modeHome').className = `mode-btn py-2 rounded-lg text-sm font-bold transition flex items-center justify-center gap-1.5 ${isHome ? 'mode-home-active' : 'mode-inactive'}`;
 
